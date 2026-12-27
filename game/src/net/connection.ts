@@ -9,7 +9,7 @@ import { BUILD, PROTOCOL, readServer, type ErrorCode, type ServerMessage, type W
 // own host; else /match on the page's own origin (Caddy passes it on). Runs
 // in Node too (the tests connect through it, with an address of their own).
 
-const TIMEOUT = 15000 // ms to open, and again to be seated (handles cold starts on free hosting)
+const TIMEOUT = 45000 // ms to open, and again to be seated (handles cold starts on free hosting)
 const PING = 2000
 
 // What went wrong, in the words the player reads.
@@ -29,6 +29,17 @@ export function gameServerUrl() {
   if (set) return set
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
   return import.meta.env.DEV ? `${scheme}://${location.hostname}:7360/match` : `${scheme}://${location.host}/match`
+}
+
+// Wake the game server early (e.g. Render free-tier cold start) without blocking UI.
+export function warmGameServer() {
+  try {
+    const url = new URL(gameServerUrl())
+    url.protocol = url.protocol === 'wss:' ? 'https:' : 'http:'
+    url.pathname = '/health'
+    url.search = ''
+    void fetch(url.toString(), { mode: 'no-cors' }).catch(() => {})
+  } catch {}
 }
 
 // A socket that opened. `origin`: sent by Node only (a browser sends its page's).

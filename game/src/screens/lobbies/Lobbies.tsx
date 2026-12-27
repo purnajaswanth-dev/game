@@ -16,6 +16,7 @@ type Listing = Exclude<Custom, { phase: 'lobby' | 'back' | 'seated' }> // on its
 interface LobbiesProps {
   custom: Listing
   active: boolean // the keys are here
+  initialAction?: 'create' | 'join' | null
   onBack: () => void // Esc: back to the modes
   onRetry: () => void
 }
@@ -36,23 +37,28 @@ const keycap = 'rounded border border-neutral-500/50 px-1.5 py-0.5'
 // password first; a code (from an invite) joins without one. The server
 // has the last word on every join: its no comes back as a note. Keys: ↑↓
 // rows, Enter joins, C creates, / searches, Esc goes back to the modes.
-export function Lobbies({ custom, active, onBack, onRetry }: LobbiesProps) {
+export function Lobbies({ custom, active, initialAction = null, onBack, onRetry }: LobbiesProps) {
   const [search, setSearch] = useState('')
   const [mode, setMode] = useState<Filter<Mode>>('any')
   const [map, setMap] = useState<Filter<MapId>>('any')
   const [open, setOpen] = useState(false) // players: only lobbies with open slots
   const [focused, setFocused] = useState(0)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(initialAction === 'create')
   const [locked, setLocked] = useState<LobbyRow | null>(null) // asking for its password
   const [joining, setJoining] = useState('') // the lobby id asked for, or 'code'
   const [code, setCode] = useState('')
   const [host, setHost] = useState('Player')
   const searchField = useRef<HTMLInputElement>(null)
+  const codeField = useRef<HTMLInputElement>(null)
   const browsing = custom.phase === 'browsing' ? custom : null
   const list = browsing?.list ?? null
   const now = useClock(!!list?.some((row) => row.phase === 'playing'))
   const asked = browsing?.asked ?? ''
   const note = browsing && !browsing.asked ? browsing.note : ''
+
+  useEffect(() => {
+    if (initialAction === 'join') codeField.current?.focus()
+  }, [initialAction])
 
   useEffect(() => {
     void player().then(
@@ -81,7 +87,7 @@ export function Lobbies({ custom, active, onBack, onRetry }: LobbiesProps) {
   }
   function joinByCode() {
     const typed = readCode(code)
-    if (!INVITE.test(typed) || asked) return
+    if (!browsing || !INVITE.test(typed) || asked) return
     setJoining('code')
     ask({ t: 'lb', do: 'code', code: typed })
   }
@@ -198,7 +204,13 @@ export function Lobbies({ custom, active, onBack, onRetry }: LobbiesProps) {
               </button>
             </Empty>
           ) : !list ? (
-            Array.from({ length: 4 }, (_, i) => (
+            <>
+              {custom.phase === 'connecting' && (
+                <p className="border-b border-white/5 px-4 py-2 text-xs font-bold tracking-[0.2em] text-amber-300/90 uppercase">
+                  Connecting to match server… (free servers may take up to 30s to wake)
+                </p>
+              )}
+              {Array.from({ length: 4 }, (_, i) => (
               <div key={i} aria-hidden="true" className={`${GRID} border-b border-white/5 py-3`}>
                 <span className="flex items-center gap-3">
                   <span className="h-9 w-16 animate-pulse rounded-sm bg-white/10 motion-reduce:animate-none" />
@@ -208,7 +220,8 @@ export function Lobbies({ custom, active, onBack, onRetry }: LobbiesProps) {
                   <span key={j} className="h-3 w-10 animate-pulse rounded-sm bg-white/10 motion-reduce:animate-none" />
                 ))}
               </div>
-            ))
+            ))}
+            </>
           ) : !list.length ? (
             <Empty title="No lobbies yet" line="Be the first: make a lobby, then invite people or wait for them to find it.">
               <button onClick={() => setCreating(true)} className={PRIMARY}>
@@ -294,6 +307,7 @@ export function Lobbies({ custom, active, onBack, onRetry }: LobbiesProps) {
         >
           <span className="text-[0.65rem] font-bold tracking-[0.3em] text-neutral-300 uppercase">Join by code</span>
           <input
+            ref={codeField}
             value={code}
             onChange={(e) => setCode(e.target.value)}
             maxLength={LIMITS.code + 4}
@@ -301,7 +315,7 @@ export function Lobbies({ custom, active, onBack, onRetry }: LobbiesProps) {
             aria-label="Invite code"
             className={`w-32 font-mono tracking-[0.15em] uppercase ${FIELD}`}
           />
-          <button type="submit" disabled={!INVITE.test(readCode(code)) || !!asked} className={SECONDARY}>
+          <button type="submit" disabled={!browsing || !INVITE.test(readCode(code)) || !!asked} className={SECONDARY}>
             {asked === 'code' ? 'Joining…' : 'Join'}
           </button>
         </form>
@@ -312,7 +326,7 @@ export function Lobbies({ custom, active, onBack, onRetry }: LobbiesProps) {
         )}
       </div>
 
-      {creating && <LobbyForm lobby={null} host={host} asked={asked === 'create'} onClose={() => setCreating(false)} />}
+      {creating && browsing && <LobbyForm lobby={null} host={host} asked={asked === 'create'} onClose={() => setCreating(false)} />}
       {locked && <Password row={locked} asked={asked === 'join'} onCancel={() => setLocked(null)} />}
 
       {active && !creating && !locked && (

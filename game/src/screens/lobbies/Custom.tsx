@@ -9,6 +9,7 @@ import { useCustom, useSearch } from '../hooks.ts'
 interface CustomProps {
   loadout: Loadout // the gun a seat in a lobby's match is fitted with
   active: boolean // the keys are here
+  initialAction?: 'create' | 'join' | null
   onBack: () => void // back to the arena screen's modes
 }
 
@@ -18,7 +19,7 @@ interface CustomProps {
 // the socket; leaving it closes the socket unless the player is in a lobby.
 // Classic's search and a lobby share nothing: while a search is on, it
 // offers to cancel it first.
-export function Custom({ loadout, active, onBack }: CustomProps) {
+export function Custom({ loadout, active, initialAction = null, onBack }: CustomProps) {
   const custom = useCustom()
   const search = useSearch()
   const searching = search.phase !== 'idle'
@@ -66,5 +67,5 @@ export function Custom({ loadout, active, onBack }: CustomProps) {
     )
   if (custom.phase === 'lobby') return <Lobby custom={custom} active={active} />
   if (custom.phase === 'seated') return null // the match is on screen (App)
-  return <Lobbies custom={custom} active={active} onBack={onBack} onRetry={() => void openCustom(loadout)} />
+  return <Lobbies custom={custom} active={active} initialAction={initialAction} onBack={onBack} onRetry={() => void openCustom(loadout)} />
 }

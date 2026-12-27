@@ -10,6 +10,7 @@ const DEVICE = 'sacredrealms.device' // a guest's ID: the same guest on every vi
 const MARGIN = 5 * 60 // refresh a token with less than this many seconds left
 
 // Build-time settings (game/.env.example); the defaults are the local Podman stack.
+const NAKAMA_CONFIGURED = Boolean(import.meta.env.VITE_NAKAMA_HOST) || import.meta.env.DEV
 export const nakama = new Client(
   import.meta.env.VITE_NAKAMA_KEY ?? 'defaultkey',
   import.meta.env.VITE_NAKAMA_HOST ?? '127.0.0.1',
@@ -74,6 +75,7 @@ async function signIn(): Promise<{ session: Session; guest: boolean }> {
 // stored one, refreshed when close to expiry, else a Nakama guest, or a
 // standalone guest token when Nakama is not deployed (no signup required).
 export async function freshSession() {
+  if (!NAKAMA_CONFIGURED) return { token: `guest:${deviceId()}`, guest: true }
   try {
     const { session, guest } = await signIn()
     return { token: session.token, guest }
@@ -143,6 +145,7 @@ let current: Promise<Player> | null = null
 
 // Signs in once per page load; a failed attempt is retried on the next call.
 export function player(): Promise<Player> {
+  if (!NAKAMA_CONFIGURED) return Promise.reject(new Error('Nakama not configured'))
   current ??= signInNamed()
     .then((p) => {
       goOnline(p.session)

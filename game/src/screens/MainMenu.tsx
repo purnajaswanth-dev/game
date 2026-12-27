@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { startAnalytics } from '../analytics.ts'
+import { warmGameServer } from '../net/connection.ts'
 import { player, type Player } from '../net/session.ts'
 import { setMusicTrack } from '../view/audio.ts'
 import { createMenuBackdrop } from '../view/menuBackdrop.ts'
@@ -69,6 +70,7 @@ export function MainMenu({ onPlay, onQuickPlay, onCreateRoom, onJoinRoom, onGara
   }, [])
 
   useEffect(startAnalytics, [])
+  useEffect(warmGameServer, [])
 
   const [who, setWho] = useState<Player | 'offline'>()
   useEffect(() => {

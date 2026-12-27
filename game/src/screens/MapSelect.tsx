@@ -21,6 +21,7 @@ export interface Pick {
 interface MapSelectProps {
   pick: Pick
   initialTab?: 'mode' | 'custom'
+  initialAction?: 'create' | 'join' | null
   loadout: Loadout
   onStart: (pick: Pick) => void
   onBack: () => void
@@ -64,7 +65,7 @@ const globe = (
 // arena, the bots and Practice / Classic, ←→ change the one chosen, Enter
 // goes down a row and on the last starts the match; Esc (or ↑ from the
 // arena) goes back to the modes. The mouse works too.
-export function MapSelect({ pick, initialTab = 'mode', loadout, onStart, onBack }: MapSelectProps) {
+export function MapSelect({ pick, initialTab = 'mode', initialAction = null, loadout, onStart, onBack }: MapSelectProps) {
   const customStore = useCustom()
   const lobby = customStore.phase !== 'off'
   const startCustom = lobby || initialTab === 'custom'
@@ -154,7 +155,7 @@ export function MapSelect({ pick, initialTab = 'mode', loadout, onStart, onBack 
 
         {selected === CUSTOM && (
           <div onPointerDown={() => setRow(0)} className="min-h-[60vh] lg:absolute lg:top-8 lg:right-[4vw] lg:bottom-20 lg:w-[min(64vw,1080px)]">
-            <Custom loadout={loadout} active={row >= 0} onBack={() => setRow(-1)} />
+            <Custom loadout={loadout} active={row >= 0} initialAction={initialAction} onBack={() => setRow(-1)} />
           </div>
         )}
         {selected < CUSTOM && (

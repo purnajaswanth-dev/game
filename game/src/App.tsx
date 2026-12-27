@@ -23,6 +23,7 @@ function App() {
   const [loadout, setLoadout] = useState<Loadout>(savedLoadout)
   const [pick, setPick] = useState<Pick>({ mode: 'tdm', map: 'city', difficulty: 'normal', online: false })
   const [mapTab, setMapTab] = useState<'mode' | 'custom'>('mode')
+  const [customAction, setCustomAction] = useState<'create' | 'join' | null>(null)
   const [seat, setSeat] = useState<Link | null>(null)
   const [run, setRun] = useState(0)
 
@@ -93,6 +94,7 @@ function App() {
         onSelectMode={(mode) => {
           setPick((last) => ({ ...last, mode }))
           setMapTab('mode')
+          setCustomAction(null)
           setScreen('map-select')
         }}
         onBack={() => setScreen('menu')}
@@ -104,6 +106,7 @@ function App() {
       <MapSelect
         pick={pick}
         initialTab={mapTab}
+        initialAction={customAction}
         loadout={loadout}
         onStart={(next) => {
           setPick(next)
@@ -138,10 +141,12 @@ function App() {
         onQuickPlay={() => void findMatch(pick.mode, pick.map, loadout)}
         onCreateRoom={() => {
           setMapTab('custom')
+          setCustomAction('create')
           setScreen('map-select')
         }}
         onJoinRoom={() => {
           setMapTab('custom')
+          setCustomAction('join')
           setScreen('map-select')
         }}
         onGarage={() => setScreen('garage')}
