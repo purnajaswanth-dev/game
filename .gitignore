@@ -1,0 +1,23 @@
+.idea
+.claude/
+.github/
+.gitleaks.toml
+.DS_Store
+node_modules/
+.env
+.env.*
+!.env.example
+backups/
+scratch
+
+# Non-game directories excluded from standalone game repo
+deploy/
+nakama/
+scripts/
+www/
+AGENTS.md
+CLAUDE.md
+CHANGELOG.md
+SECURITY.md
+game/AGENTS.md
+game/CLAUDE.md
