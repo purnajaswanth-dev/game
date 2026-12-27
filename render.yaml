@@ -30,7 +30,7 @@ services:
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
     envVars:
-      - key: VITE_MATCH_URL
+      - key: VITE_GAME_SERVER
         sync: false
     routes:
       - type: rewrite

@@ -9,7 +9,7 @@ import { BUILD, PROTOCOL, readServer, type ErrorCode, type ServerMessage, type W
 // own host; else /match on the page's own origin (Caddy passes it on). Runs
 // in Node too (the tests connect through it, with an address of their own).
 
-const TIMEOUT = 5000 // ms to open, and again to be seated
+const TIMEOUT = 15000 // ms to open, and again to be seated (handles cold starts on free hosting)
 const PING = 2000
 
 // What went wrong, in the words the player reads.
@@ -25,7 +25,7 @@ export const REASONS = {
 }
 
 export function gameServerUrl() {
-  const set = import.meta.env.VITE_GAME_SERVER as string | undefined
+  const set = (import.meta.env.VITE_GAME_SERVER || import.meta.env.VITE_MATCH_URL) as string | undefined
   if (set) return set
   const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
   return import.meta.env.DEV ? `${scheme}://${location.hostname}:7360/match` : `${scheme}://${location.host}/match`
