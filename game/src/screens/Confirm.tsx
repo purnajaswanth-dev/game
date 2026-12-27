@@ -38,16 +38,16 @@ export function Confirm({ title, body, confirm, onConfirm, onCancel }: ConfirmPr
       aria-modal="true"
       aria-labelledby="confirm-title"
       onClick={onCancel}
-      className="fixed inset-0 z-20 flex items-center justify-center bg-[#04070e]/75 text-[#f4ebd9] backdrop-blur-xs"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#0d061a]/75 text-[#faf6ee] backdrop-blur-xs"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="sacred-panel w-[min(90vw,460px)] rounded-sm px-8 py-7 sm:px-9 sm:py-8"
+        className="rang-panel w-[min(90vw,460px)] rounded-sm px-8 py-7 sm:px-9 sm:py-8"
       >
         <h2 id="confirm-title" className="m-0 font-display text-3xl font-semibold tracking-wide sm:text-4xl">
           {title}
         </h2>
-        <p className="mt-3 font-serif text-lg text-[#c99c68] italic">{body}</p>
+        <p className="mt-3 font-serif text-lg text-[#d6b384] italic">{body}</p>
         <Menu
           row
           items={[{ label: 'Stay' }, { label: confirm, danger: true }]}
@@ -56,12 +56,12 @@ export function Confirm({ title, body, confirm, onConfirm, onCancel }: ConfirmPr
           onActivate={choose}
           className="mt-8"
         />
-        <div className="mt-8 flex flex-wrap items-center gap-3 text-xs tracking-widest text-[#c99c68]/80 uppercase sm:gap-4">
-          <span className="sacred-keycap">&larr;&rarr;</span>
+        <div className="mt-8 flex flex-wrap items-center gap-3 text-xs tracking-widest text-[#d6b384]/80 uppercase sm:gap-4">
+          <span className="rang-keycap">&larr;&rarr;</span>
           <span>Choose</span>
-          <span className="sacred-keycap">Enter</span>
+          <span className="rang-keycap">Enter</span>
           <span>Select</span>
-          <span className="sacred-keycap">Esc</span>
+          <span className="rang-keycap">Esc</span>
           <span>Stay</span>
         </div>
       </div>

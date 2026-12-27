@@ -6,7 +6,7 @@ import type { MapId } from '../src/content/arenas/maps.ts'
 import { PHYSICS_STEP } from '../src/sim/physics.ts'
 import { LIMITS } from '../src/net/limits.ts'
 import { BUILD, parseClient, PROTOCOL, wireSize, type ErrorCode, type Hello, type ServerMessage } from '../src/net/protocol.ts'
-import { playerName, verifyToken } from './auth.ts'
+import { guestIdentity, playerName, verifyToken } from './auth.ts'
 import type { LobbiesConfig } from './lobbies.ts'
 import { createNetsim } from './netsim.ts'
 import { createSeating, type Searcher } from './seating.ts'
@@ -212,7 +212,8 @@ export function createGameServer(options: ServerOptions) {
       clearTimeout(deadline)
       // a page of another version or another build: it's running code this server doesn't
       if (message.v !== PROTOCOL || (message.build !== build && (strict || message.build !== 'dev'))) return fail('version', 'Game updated — reload the page')
-      const identity = verifyToken(message.token, key)
+      const allowGuests = process.env.ALLOW_GUESTS === '1' || process.env.ALLOW_GUESTS === 'true'
+      const identity = verifyToken(message.token, key) ?? (allowGuests ? guestIdentity(message.token) : null)
       if (!identity) return fail('auth', 'Your session is not valid — sign in again')
       uid = identity.uid
       const name = playerName(identity, message.guest)

@@ -150,11 +150,17 @@ export function wheelsOnGround(car: Car) {
 }
 
 // Wheel meshes (in the chassis' wheel order) follow suspension travel, steering and spin.
-export function poseWheels(car: Car, wheels: THREE.Object3D[]) {
+export function poseWheels(car: Car, wheels: THREE.Object3D[], isAurora = false, scale = 1) {
   const { controller } = car
   for (let i = 0; i < wheels.length; i++) {
-    const side = i % 2 ? -1 : 1 // right-hand wheels are turned around to show their face
-    wheels[i].position.y = car.hardpoint - (controller.wheelSuspensionLength(i) ?? car.handling.suspensionRest)
-    wheels[i].rotation.set(side * (controller.wheelRotation(i) ?? 0), (side > 0 ? 0 : Math.PI) + (controller.wheelSteering(i) ?? 0), 0, 'YXZ')
+    const travel = car.hardpoint - (controller.wheelSuspensionLength(i) ?? car.handling.suspensionRest)
+    if (isAurora) {
+      wheels[i].position.y = (travel - car.chassis.wheelRadius) / scale
+      wheels[i].rotation.set(controller.wheelRotation(i) ?? 0, controller.wheelSteering(i) ?? 0, 0, 'YXZ')
+    } else {
+      const side = i % 2 ? -1 : 1 // right-hand procedural wheels are turned around to show their face
+      wheels[i].position.y = travel
+      wheels[i].rotation.set(side * (controller.wheelRotation(i) ?? 0), (side > 0 ? 0 : Math.PI) + (controller.wheelSteering(i) ?? 0), 0, 'YXZ')
+    }
   }
 }

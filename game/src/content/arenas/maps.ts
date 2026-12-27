@@ -1,40 +1,47 @@
 import type { Arena } from './arena.ts'
 import { buildCity } from './city.ts'
+import { buildDivineCity } from './divineCity.ts'
 import { buildDocks } from './docks.ts'
 import { buildMandapa } from './mandapa.ts'
 import type { Mode } from '../../modes/ids.ts'
 
-// Every arena, what the map select shows of it and which modes it hosts.
-export type MapId = 'mandapa' | 'city' | 'docks'
+export type MapId = 'divineCity' | 'mandapa' | 'city' | 'docks'
 
 interface MapInfo {
   name: string
-  image: string // preview card, under public/
-  arrival: string // loading-screen line
+  image: string
+  arrival: string
   modes: Mode[]
   build: () => Arena
 }
 
 export const MAPS: Record<MapId, MapInfo> = {
+  divineCity: {
+    name: 'Divine City',
+    image: `${import.meta.env.BASE_URL}maps/city.jpg`,
+    arrival: 'Entering Festival Outskirts',
+    modes: ['tdm', 'tri', 'ffa'],
+    build: () => buildDivineCity(),
+  },
   mandapa: {
     name: 'Surya Mandapa',
     image: `${import.meta.env.BASE_URL}maps/mandapa.jpg`,
     arrival: 'Entering Surya Mandapa',
-    modes: ['tdm', 'ffa'],
+    modes: ['tdm', 'tri', 'ffa'],
     build: () => buildMandapa(1),
   },
   city: {
     name: 'Rajpath Nagari',
     image: `${import.meta.env.BASE_URL}maps/city.jpg`,
     arrival: 'Entering Rajpath Nagari',
-    modes: ['tdm', 'ffa'],
+    modes: ['tdm', 'tri', 'ffa'],
     build: () => buildCity(7),
   },
   docks: {
     name: 'Sangam Ghat',
     image: `${import.meta.env.BASE_URL}maps/docks.jpg`,
     arrival: 'Entering Sangam Ghat',
-    modes: ['tdm', 'ffa'],
+    modes: ['tdm', 'tri', 'ffa'],
     build: () => buildDocks(3),
   },
 }

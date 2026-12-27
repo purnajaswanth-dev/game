@@ -1,44 +1,72 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { startAnalytics } from '../analytics.ts'
-import { MENU_BACKDROP } from '../runtime/loading.ts'
 import { player, type Player } from '../net/session.ts'
+import { setMusicTrack } from '../view/audio.ts'
+import { createMenuBackdrop } from '../view/menuBackdrop.ts'
 import { Drawer } from './Drawer.tsx'
-import { Menu, SacredEmblem } from './Menu.tsx'
+import { HowToPlayPanel } from './HowToPlayPanel.tsx'
+import { LeaderboardPanel } from './LeaderboardPanel.tsx'
+import { Menu, RangEmblem } from './Menu.tsx'
 import { LATEST_VERSION, PatchNotesPanel } from './PatchNotesPanel.tsx'
 import { RestoreDefaults, SettingsPanel } from './SettingsPanel.tsx'
 
-const REPO = 'https://github.com/purnajaswanth-dev/game'
-
-const CORNER_BUTTON =
-  'flex h-10 items-center rounded-sm border border-[#d4a84f]/30 bg-[#0e1526]/80 text-xs font-bold tracking-[0.15em] text-[#f4ebd9] backdrop-blur-md transition-colors hover:border-[#d4a84f]/70 hover:bg-[#141e36] hover:text-[#e8c26d] focus-visible:border-[#d4a84f]/70 focus-visible:text-[#e8c26d]'
-
 interface MainMenuProps {
   onPlay: () => void
+  onQuickPlay: () => void
+  onCreateRoom: () => void
+  onJoinRoom: () => void
   onGarage: () => void
 }
 
 interface NavItem {
   label: string
   hint: string
-  action?: () => void
+  action: () => void
 }
 
-type DrawerKind = 'settings' | 'patchnotes' | null
+type DrawerKind = 'leaderboard' | 'howtoplay' | 'settings' | 'patchnotes' | null
 
-export function MainMenu({ onPlay, onGarage }: MainMenuProps) {
+const CORNER_BUTTON =
+  'flex h-10 items-center rounded-sm border border-[#C99A45]/40 bg-[#252A32]/85 text-xs font-bold tracking-[0.15em] text-[#FFF1D8] backdrop-blur-md transition-colors hover:border-[#F2A83B] hover:text-[#F2A83B]'
+
+export function MainMenu({ onPlay, onQuickPlay, onCreateRoom, onJoinRoom, onGarage }: MainMenuProps) {
+  const backdropRef = useRef<HTMLDivElement>(null)
   const [drawer, setDrawer] = useState<DrawerKind>(null)
+
+  useEffect(() => {
+    const el = backdropRef.current
+    if (!el) return
+    const backdrop = createMenuBackdrop(el)
+    return () => backdrop.dispose()
+  }, [])
 
   const items: NavItem[] = useMemo(
     () => [
-      { label: 'Enter Arena', hint: 'step into the sacred contest', action: onPlay },
-      { label: 'Armoury', hint: 'attune your chariot and ordnance', action: onGarage },
-      { label: 'Settings', hint: 'tune sight, sound, and bindings', action: () => setDrawer('settings') },
-      { label: 'Depart', hint: 'return to the outer gates', action: () => location.assign('/') },
+      { label: 'Play', hint: 'choose a mode and enter the arena', action: onPlay },
+      { label: 'Quick Play', hint: 'find an online match right away', action: onQuickPlay },
+      { label: 'Create Room', hint: 'host a public or private hall', action: onCreateRoom },
+      { label: 'Join Room', hint: 'enter with a room code', action: onJoinRoom },
+      { label: 'Garage', hint: 'choose your chariot and weapon', action: onGarage },
+      { label: 'Leaderboard', hint: 'rankings and contest records', action: () => setDrawer('leaderboard') },
+      { label: 'How to Play', hint: 'controls, modes, and rooms', action: () => setDrawer('howtoplay') },
+      { label: 'Settings', hint: 'audio, graphics, and camera', action: () => setDrawer('settings') },
+      { label: 'Return', hint: 'back to home page', action: () => location.assign('/') },
     ],
-    [onPlay, onGarage],
+    [onPlay, onQuickPlay, onCreateRoom, onJoinRoom, onGarage],
   )
 
   const [selected, setSelected] = useState(0)
+
+  useEffect(() => {
+    const unlock = () => setMusicTrack('menu')
+    setMusicTrack('menu')
+    window.addEventListener('pointerdown', unlock, { once: true })
+    window.addEventListener('keydown', unlock, { once: true })
+    return () => {
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+    }
+  }, [])
 
   useEffect(startAnalytics, [])
 
@@ -57,11 +85,17 @@ export function MainMenu({ onPlay, onGarage }: MainMenuProps) {
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (drawer) return
-      if (e.key === 'ArrowDown') setSelected((i) => (i + 1) % items.length)
-      if (e.key === 'ArrowUp') setSelected((i) => (i - 1 + items.length) % items.length)
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        setSelected((i) => (i + 1) % items.length)
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        setSelected((i) => (i - 1 + items.length) % items.length)
+      }
       if (e.key === 'Enter') {
         e.preventDefault()
-        items[selected].action?.()
+        items[selected].action()
       }
       if (e.code === 'KeyN') setDrawer('patchnotes')
     }
@@ -70,102 +104,106 @@ export function MainMenu({ onPlay, onGarage }: MainMenuProps) {
   }, [items, selected, drawer])
 
   return (
-    <div
-      className="fixed inset-0 bg-[#080c17] bg-cover bg-center text-[#f4ebd9] before:absolute before:inset-0 before:bg-linear-to-r before:from-[#080c17]/95 before:via-[#0e1526]/70 before:to-[#080c17]/30 before:content-['']"
-      style={{ backgroundImage: `url('${MENU_BACKDROP}')` }}
-    >
-      <div className="relative flex h-full max-w-xl flex-col justify-center gap-6 px-6 sm:px-0 sm:pl-[6vw]">
-        <SacredEmblem className="h-9 w-9 text-[#d4a84f]" />
+    <div className="fixed inset-0 overflow-y-auto bg-[#252A32] text-[#FFF1D8]">
+      {/* Live 3D daytime festival courtyard backdrop */}
+      <div ref={backdropRef} className="fixed inset-0" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 bg-linear-to-r from-[#1B1F26]/92 via-[#252A32]/68 to-transparent"
+      />
 
-        <div>
-          <p className="font-sans text-[0.7rem] font-bold tracking-[0.35em] text-[#d4a84f] uppercase">Celestial Festival</p>
-          <h1 className="m-0 mt-1.5 font-display text-5xl font-semibold tracking-wider drop-shadow-[0_0_32px_rgba(212,168,79,0.35)] sm:text-7xl">
-            Sacred Realms
-          </h1>
-          <div className="mt-3 flex items-center gap-4">
-            <p className="font-serif text-xl text-[#e8c26d]/90 italic">The Divine Arena</p>
-            <div className="h-px flex-1 bg-linear-to-r from-[#d4a84f]/80 to-transparent" />
+      <div className="relative flex min-h-full max-w-2xl flex-col justify-between px-6 py-8 sm:px-0 sm:py-10 sm:pl-[6vw]">
+        {/* Upper-left RANG logo + tagline */}
+        <div className="flex items-start gap-4">
+          <RangEmblem className="mt-1 h-11 w-11 shrink-0" />
+          <div>
+            <h1 className="m-0 font-display text-5xl font-bold tracking-[0.22em] text-[#FFF1D8] drop-shadow-[0_4px_24px_rgba(232,62,140,0.45)] sm:text-7xl">
+              RANG
+            </h1>
+            <p className="mt-1 text-xs font-extrabold tracking-[0.3em] text-[#F2A83B] uppercase">
+              Own the colours. Rule the arena.
+            </p>
+            <div className="mt-2.5 h-0.5 w-52 bg-linear-to-r from-[#E83E8C] via-[#F2A83B] to-[#20B9B2]" />
           </div>
         </div>
 
-        <Menu items={items} selected={selected} onSelect={setSelected} onActivate={(i) => items[i].action?.()} />
+        {/* Primary Play CTA + vertical navigation */}
+        <div className="my-6 flex flex-col gap-5">
+          <button
+            onClick={onPlay}
+            className="flex w-fit items-center gap-4 rounded-sm border-2 border-[#C99A45] bg-linear-to-r from-[#E83E8C] via-[#F2A83B] to-[#E83E8C] px-8 py-3.5 font-display text-lg font-bold tracking-[0.22em] text-[#FFF1D8] uppercase shadow-[0_0_28px_rgba(232,62,140,0.42)] transition-transform hover:scale-[1.02] hover:border-[#FFF1D8] active:scale-[0.99]"
+          >
+            <span>Play</span>
+            <svg viewBox="0 0 16 16" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m6 3 5 5-5 5" />
+            </svg>
+          </button>
+
+          <Menu items={items} selected={selected} onSelect={setSelected} onActivate={(i) => items[i].action()} />
+        </div>
+
+        <div className="hidden items-center gap-4 font-sans text-xs tracking-widest text-[#F7EBDD]/80 uppercase sm:flex">
+          <span className="rang-keycap">&uarr;&darr;</span>
+          <span>Choose</span>
+          <span className="rang-keycap">Enter</span>
+          <span>Select</span>
+        </div>
       </div>
 
-      <div className="absolute bottom-8 left-[6vw] hidden items-center gap-4 font-sans text-xs tracking-widest text-[#c99c68]/80 uppercase sm:flex">
-        <span className="sacred-keycap">&uarr;&darr;</span>
-        <span>Choose</span>
-        <span className="sacred-keycap">Enter</span>
-        <span>Select</span>
-      </div>
-
+      {/* Top-right account status */}
       {who && (
-        <div className="absolute top-6 right-6 text-right sm:top-8 sm:right-[4vw]">
+        <div className="fixed top-6 right-6 text-right sm:top-8 sm:right-[4vw]">
           {who === 'offline' ? (
-            <p
-              className="font-sans text-xs font-bold tracking-[0.15em] text-[#c99c68]/70 uppercase"
-              title="Can't reach the game server. Practice works without it."
-            >
-              Offline
+            <p className="font-sans text-xs font-bold tracking-[0.15em] text-[#d6b384]/70 uppercase" title="Server offline — Practice works locally">
+              Offline Mode
             </p>
           ) : (
             <>
-              <p className="font-sans text-[0.65rem] font-bold tracking-[0.25em] text-[#c99c68]/80 uppercase">Champion</p>
+              <p className="font-sans text-[0.65rem] font-bold tracking-[0.25em] text-[#14b8a6] uppercase">Champion</p>
               <a
                 href={who.guest ? '/register' : '/account'}
                 title={who.guest ? 'Guests are deleted after 3 days: create an account to keep your name' : 'Your account'}
-                className="mt-1 block font-display text-lg text-[#f4ebd9] transition-colors hover:text-[#e8c26d]"
+                className="mt-0.5 block font-display text-lg text-[#faf6ee] hover:text-[#f5b82e]"
               >
                 {who.name}
               </a>
-              {who.guest && (
-                <a href="/register" className="mt-1 block font-sans text-xs text-[#e8c26d] underline decoration-[#d4a84f]/50 underline-offset-4 hover:text-[#f4ebd9]">
-                  Create an account
-                </a>
-              )}
             </>
           )}
         </div>
       )}
 
-      <div className="absolute right-6 bottom-6 flex max-w-sm flex-col items-end gap-5 sm:right-[4vw] sm:bottom-8">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setDrawer('patchnotes')}
-            aria-label={`Patch notes, v${LATEST_VERSION}`}
-            title="Chronicles (N)"
-            className={`gap-2.5 px-3.5 ${CORNER_BUTTON}`}
-          >
-            <svg viewBox="0 0 16 16" className="h-4 w-4 text-[#d4a84f]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3M6 8h4M6 11h4" />
-            </svg>
-            v{LATEST_VERSION}
-          </button>
-          <a
-            href={REPO}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Source on GitHub (opens in a new tab)"
-            title="Source on GitHub"
-            className={`w-10 justify-center px-0 ${CORNER_BUTTON}`}
-          >
-            <svg viewBox="0 0 16 16" className="h-4 w-4" fill="currentColor" aria-hidden="true">
-              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
-            </svg>
-          </a>
-        </div>
-        <div className="hidden text-right font-serif text-[#f4ebd9]/85 italic sm:block">
-          <p className="text-base">&ldquo;Under golden lamps, honour is forged in motion.&rdquo;</p>
-          <p className="mt-1 font-sans text-[0.65rem] tracking-[0.25em] text-[#c99c68]/80 uppercase not-italic">Royal Edict of the Arena</p>
-        </div>
+      {/* Bottom-right patch notes */}
+      <div className="fixed right-6 bottom-6 hidden items-center gap-2 sm:right-[4vw] sm:bottom-8 sm:flex">
+        <button
+          onClick={() => setDrawer('patchnotes')}
+          aria-label={`Patch notes, v${LATEST_VERSION}`}
+          title="Patch notes (N)"
+          className={`gap-2 px-3.5 ${CORNER_BUTTON}`}
+        >
+          <svg viewBox="0 0 16 16" className="h-4 w-4 text-[#f5b82e]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3M6 8h4M6 11h4" />
+          </svg>
+          v{LATEST_VERSION}
+        </button>
       </div>
 
+      {drawer === 'leaderboard' && (
+        <Drawer kicker="RANG" title="Leaderboard" onClose={() => setDrawer(null)}>
+          <LeaderboardPanel />
+        </Drawer>
+      )}
+      {drawer === 'howtoplay' && (
+        <Drawer kicker="RANG" title="How to Play" onClose={() => setDrawer(null)}>
+          <HowToPlayPanel />
+        </Drawer>
+      )}
       {drawer === 'settings' && (
-        <Drawer kicker="Sacred Realms" title="Settings" onClose={() => setDrawer(null)} footer={<RestoreDefaults />}>
+        <Drawer kicker="RANG" title="Settings" onClose={() => setDrawer(null)} footer={<RestoreDefaults />}>
           <SettingsPanel />
         </Drawer>
       )}
       {drawer === 'patchnotes' && (
-        <Drawer kicker="Sacred Realms" title="Chronicles" onClose={() => setDrawer(null)}>
+        <Drawer kicker="RANG" title="Release Notes" onClose={() => setDrawer(null)}>
           <PatchNotesPanel />
         </Drawer>
       )}

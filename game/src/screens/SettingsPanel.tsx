@@ -87,9 +87,9 @@ function Slider({ label, value, min, max, step = 1, readout, onChange }: SliderP
     <label className="flex flex-col gap-2 text-sm">
       <span className="flex items-center justify-between">
         <span>{label}</span>
-        <span className="text-neutral-400 tabular-nums">{readout}</span>
+        <span className="text-[#d6b384] tabular-nums">{readout}</span>
       </span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="accent-[#d4a84f]" />
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="accent-[#d9268a]" />
     </label>
   )
 }
@@ -99,19 +99,18 @@ function Toggle({ label, keycap, checked, onChange }: { label: string; keycap?: 
     <label className="flex items-center justify-between text-sm">
       <span className="flex items-center gap-2">
         {label}
-        {keycap && <span className="rounded border border-neutral-500/50 px-1.5 py-0.5 text-xs text-neutral-400">{keycap}</span>}
+        {keycap && <span className="rang-keycap text-xs">{keycap}</span>}
       </span>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 accent-[#d4a84f]" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 accent-[#d9268a]" />
     </label>
   )
 }
 
-// Every setting back to its default, from the drawer's footer (every tab).
 export function RestoreDefaults() {
   return (
     <button
       onClick={() => updateSettings(DEFAULT_SETTINGS)}
-      className="border-b border-[#d4a84f]/70 pb-0.5 text-xs font-bold tracking-[0.2em] text-[#e8c26d] uppercase hover:text-[#f4ebd9]"
+      className="border-b border-[#f5b82e]/70 pb-0.5 text-xs font-bold tracking-[0.2em] text-[#f5b82e] uppercase hover:text-[#faf6ee]"
     >
       Restore defaults
     </button>
@@ -125,6 +124,12 @@ export function RestoreDefaults() {
 export function SettingsPanel() {
   const [, rerender] = useState(0)
   const [tab, setTab] = useState<Tab>('Graphics')
+  const [fullscreen, setFullscreen] = useState(() => Boolean(document.fullscreenElement))
+  useEffect(() => {
+    const sync = () => setFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
   useEffect(() => onSettingsChange(() => rerender((n) => n + 1)), []) // F3 flips debug from outside
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -147,21 +152,21 @@ export function SettingsPanel() {
 
   return (
     <div className="flex flex-col gap-7">
-      <div role="tablist" className="flex items-end gap-6 border-b border-white/10">
+      <div role="tablist" className="flex items-end gap-5 border-b border-[#f5b82e]/15">
         {TABS.map((name) => (
           <button
             key={name}
             role="tab"
             aria-selected={name === tab}
             onClick={() => setTab(name)}
-            className={`-mb-px border-b-2 pb-2 text-xs font-bold tracking-[0.2em] uppercase ${name === tab ? 'border-red-500 text-white' : 'border-transparent text-neutral-400 hover:text-neutral-200'}`}
+            className={`-mb-px border-b-2 pb-2 text-xs font-bold tracking-[0.2em] uppercase transition-colors ${name === tab ? 'border-[#d9268a] text-[#faf6ee]' : 'border-transparent text-[#d6b384]/70 hover:text-[#faf6ee]'}`}
           >
             {name}
           </button>
         ))}
-        <span className="ml-auto flex gap-1 pb-2 text-xs text-neutral-500">
-          <span className="rounded border border-neutral-500/50 px-1.5">&larr;</span>
-          <span className="rounded border border-neutral-500/50 px-1.5">&rarr;</span>
+        <span className="ml-auto hidden gap-1 pb-2 text-xs text-[#d6b384]/70 sm:flex">
+          <span className="rang-keycap">&larr;</span>
+          <span className="rang-keycap">&rarr;</span>
         </span>
       </div>
 
@@ -178,8 +183,8 @@ export function SettingsPanel() {
                       onClick={() => updateSettings({ quality: level })}
                       className={`-ml-px border px-3 py-1 text-xs font-bold tracking-[0.15em] uppercase ${
                         settings.quality === level
-                          ? 'relative border-red-500 bg-red-500/20 text-white'
-                          : 'border-white/15 text-neutral-400 hover:text-neutral-200'
+                          ? 'relative border-[#d9268a] bg-[#d9268a]/25 text-[#faf6ee]'
+                          : 'border-[#f5b82e]/20 text-[#d6b384]/70 hover:text-[#faf6ee]'
                       }`}
                     >
                       {level}
@@ -200,6 +205,16 @@ export function SettingsPanel() {
             />
             <Toggle label="Show frame rate" checked={settings.showFps} onChange={(showFps) => updateSettings({ showFps })} />
             <Toggle label="Debug mode" keycap="F3" checked={settings.debug} onChange={(debug) => updateSettings({ debug })} />
+            {document.fullscreenEnabled && (
+              <Toggle
+                label="Fullscreen"
+                checked={fullscreen}
+                onChange={(next) => {
+                  if (next) void document.documentElement.requestFullscreen().catch(() => {})
+                  else if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+                }}
+              />
+            )}
           </>
         )}
 
@@ -265,7 +280,7 @@ export function SettingsPanel() {
                     <span>{row.action}</span>
                     <span className="flex gap-1.5">
                       {row.keys.map((key) => (
-                        <span key={key} className="min-w-7 rounded border border-neutral-500/50 px-1.5 py-0.5 text-center text-xs text-neutral-300">
+                        <span key={key} className="rang-keycap min-w-7">
                           {key}
                         </span>
                       ))}

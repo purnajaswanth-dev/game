@@ -5,14 +5,16 @@ import { playSound, setListener, startEngine, startLoop, type Loop, type SoundCu
 import { createChaseCamera } from './camera.ts'
 import { createEffects } from './effects.ts'
 import { disposeGeometries } from '../render/geometry.ts'
-import { LIVERIES, materials } from '../render/materials/library.ts'
+import { materials } from '../render/materials/library.ts'
 import type { Combatant, SimEvents } from '../sim/simulation.ts'
 import { poseWheels } from '../sim/drive.ts'
 import { wrap } from '../shared/math.ts'
 import { MODELS } from '../content/vehicles/models.ts'
+import { assignedColor } from '../shared/rangBalance.ts'
+import { PaintGrid } from './paintGrid.ts'
 import { buildMine } from '../content/parts.ts'
 import type { WeaponId } from '../content/weapons/weapons.ts'
-import { VEHICLES } from '../content/vehicles/vehicles.ts'
+import { VEHICLE_SCALE, VEHICLES } from '../content/vehicles/vehicles.ts'
 
 // The match as the local player sees and hears it: a model per machine,
 // mirroring the simulation and interpolated between its steps, turrets laid
@@ -39,6 +41,7 @@ interface CarView {
   wheels: THREE.Object3D[] // in the chassis' wheel order
   turret: THREE.Object3D
   gun: THREE.Object3D
+  isAurora: boolean
   paint: Map<THREE.Mesh, THREE.Material | THREE.Material[]> // restored after a wreck respawns
 }
 
@@ -76,9 +79,17 @@ const slip = (c: Combatant) => {
 export function createMatchView({ scene, camera, surface, world, arena, combatants, player }: ViewOptions) {
   const chase = createChaseCamera(camera, world, player.car.handling.maxSpeed)
   const effects = createEffects(scene)
-  // Liveries by side, as the player sees it: theirs, their crew's, everyone else's.
+  const isTeamMatch = combatants.some((a) => combatants.some((b) => b !== a && b.team === a.team))
+  const colorOf = (c: Combatant) => assignedColor(c.id, c.team, isTeamMatch)
+  const tintOf = (c: Combatant): [number, number, number] => {
+    const col = new THREE.Color(colorOf(c))
+    return [col.r * 7, col.g * 7, col.b * 7]
+  }
+  const paintGrid = new PaintGrid(false)
+  scene.add(paintGrid.mesh)
+
   function build(c: Combatant): CarView {
-    const livery = c === player ? LIVERIES.hazard : c.team === player.team ? LIVERIES.cobalt : LIVERIES.crimson
+    const livery = { paint: colorOf(c), patch: '#252A32' }
     const model = MODELS[c.vehicle]({ livery, seed: c.seed, turret: c.weapon.spec.turret })
     const paint = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>()
     model.traverse((object) => {
@@ -90,6 +101,7 @@ export function createMatchView({ scene, camera, surface, world, arena, combatan
       wheels: c.car.chassis.wheels.map(([id]) => model.getObjectByName(`wheel_${id}`)!),
       turret: model.getObjectByName('turret')!,
       gun: model.getObjectByName('gun')!,
+      isAurora: false,
       paint,
     }
   }
@@ -157,12 +169,13 @@ export function createMatchView({ scene, camera, surface, world, arena, combatan
       playSound(cue)
     },
     shot(c, muzzle, shot, victim) {
+      const tint = tintOf(c)
       const beam = c.weapon.spec.kind === 'beam'
-      if (beam) effects.beam(muzzle, shot.point)
-      else effects.tracer(muzzle, shot.point)
+      if (beam) effects.beam(muzzle, shot.point, tint)
+      else effects.tracer(muzzle, shot.point, tint)
       if (!beam && c !== player && player.alive && victim !== player) whizPast(muzzle, shot.point)
       if (!shot.collider) return
-      effects.impact(shot.point, shot.normal, !!victim)
+      effects.impact(shot.point, shot.normal, !!victim, tint)
       if (victim !== player) playSound(victim ? 'hitMetal' : 'hitGround', shot.point)
     },
     rocket(from, to) {
@@ -238,6 +251,18 @@ export function createMatchView({ scene, camera, surface, world, arena, combatan
       if (!mine) return
       scene.remove(mine.model)
       mines.delete(id)
+    },
+    barrier(c, unlocked, region) {
+      if (c !== player) return
+      if (unlocked) {
+        feedback.message = `REGION ${region} UNLOCKED`
+        feedback.messageTime = 2.6
+        playSound('victory')
+      } else {
+        feedback.message = 'MORE COLOUR. MORE GLORY. EARN MORE POINTS.'
+        feedback.messageTime = 2.6
+        playSound('tick')
+      }
     },
   }
 
@@ -317,11 +342,11 @@ export function createMatchView({ scene, camera, surface, world, arena, combatan
     // Every model between the last two steps (`alpha` of the way there), wheels on their suspension; an empty seat's hidden.
     place(alpha: number) {
       for (const c of combatants) {
-        const { model, wheels } = cars[c.id]
+        const { model, wheels, isAurora } = cars[c.id]
         model.visible = c.present
         model.position.lerpVectors(c.last.position, c.position, alpha)
         model.quaternion.slerpQuaternions(c.last.rotation, c.rotation, alpha)
-        poseWheels(c.car, wheels)
+        poseWheels(c.car, wheels, isAurora, VEHICLE_SCALE)
       }
     },
     // Once the camera and the aim are set: turrets, effects, sound, the HUD's pulses fading.
@@ -331,6 +356,13 @@ export function createMatchView({ scene, camera, surface, world, arena, combatan
       sound(dt)
       effects.update(camera, surface.height, dt)
       clock += dt
+      for (const c of combatants) {
+        if (!c.present || !c.alive || c.colour <= 0) continue
+        if (c.position.distanceToSquared(c.last.position) > 0.0025) {
+          const owner = isTeamMatch ? c.team : c.id
+          paintGrid.paintAt(c.position.x, c.position.z, owner, colorOf(c), clock)
+        }
+      }
       for (const [id, { light, armed }] of mines) light.visible = clock >= armed && (clock * 2 + id * 0.37) % 1 < 0.4
       muzzleLight.intensity = 60 * muzzleFlash
       muzzleFlash = Math.max(0, muzzleFlash - dt * 25)
@@ -351,11 +383,16 @@ export function createMatchView({ scene, camera, surface, world, arena, combatan
     restart() {
       effects.clear()
       clearMines()
+      paintGrid?.reset()
       Object.assign(feedback, { hit: 0, kill: 0, damage: 0, messageTime: 0, pickupTime: 0 })
     },
     dispose() {
       for (const voice of [...engines, gunSpin, tyres, wind, ...burning.values()]) voice.stop()
       effects.dispose()
+      if (paintGrid) {
+        scene.remove(paintGrid.mesh)
+        paintGrid.dispose()
+      }
       for (const { model } of cars) {
         scene.remove(model)
         disposeGeometries(model)

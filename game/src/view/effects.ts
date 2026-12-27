@@ -206,16 +206,17 @@ export function createEffects(scene: THREE.Scene) {
     },
     // A glowing streak flying from the muzzle to the impact point: overlapping
     // points, thinning and dimming toward the tail.
-    tracer(from: THREE.Vector3, to: THREE.Vector3) {
+    tracer(from: THREE.Vector3, to: THREE.Vector3, tint?: [number, number, number]) {
       direction.subVectors(to, from)
       const length = direction.length()
       if (length < 2) return
       direction.divideScalar(length)
       const { x, y, z } = direction
+      const kind = tint ? { ...TRACER, color: tint } : TRACER
       for (let k = 0; k < 30; k++) {
-        const back = k * 0.06 // spaced under a point's width, so even a streak crossing close by stays solid
+        const back = k * 0.06
         glow.spawn(
-          TRACER,
+          kind,
           from.x - x * back,
           from.y - y * back,
           from.z - z * back,
@@ -227,13 +228,13 @@ export function createEffects(scene: THREE.Scene) {
         )
       }
     },
-    // A beam's pulse, muzzle to impact, held until the next pulse takes over.
-    beam(from: THREE.Vector3, to: THREE.Vector3) {
+    beam(from: THREE.Vector3, to: THREE.Vector3, tint?: [number, number, number]) {
       const beam = beams[nextBeam]
       nextBeam = (nextBeam + 1) % BEAMS
       beam.mesh.position.copy(from)
       beam.mesh.lookAt(to)
       beam.mesh.scale.set(1, 1, Math.max(from.distanceTo(to), 0.01))
+      if (tint) beamMaterial.color.setRGB(tint[0], tint[1], tint[2])
       beam.mesh.visible = true
       beam.life = BEAM_LIFE
     },
@@ -241,10 +242,11 @@ export function createEffects(scene: THREE.Scene) {
     glint(at: THREE.Vector3) {
       glow.spawn(GLINT, at.x, at.y, at.z, 0, 0, 0)
     },
-    impact(at: THREE.Vector3, normal: THREE.Vector3, onVehicle: boolean) {
+    impact(at: THREE.Vector3, normal: THREE.Vector3, onVehicle: boolean, tint?: [number, number, number]) {
+      const kind = tint ? { ...SPARK, color: tint } : SPARK
       for (let i = 0; i < (onVehicle ? 7 : 4); i++) {
         const d = scatter().multiplyScalar(0.8).add(normal).normalize().multiplyScalar(rand(4, 12))
-        glow.spawn(SPARK, at.x, at.y, at.z, d.x, d.y, d.z)
+        glow.spawn(kind, at.x, at.y, at.z, d.x, d.y, d.z)
       }
       if (onVehicle) glow.spawn(FLASH, at.x, at.y, at.z, 0, 0, 0, 0.05)
       else for (let i = 0; i < 2; i++) haze.spawn(DUST, at.x, at.y, at.z, normal.x + rand(-0.5, 0.5), normal.y + 0.5, normal.z + rand(-0.5, 0.5))

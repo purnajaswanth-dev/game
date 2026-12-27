@@ -72,20 +72,20 @@ function MatchMenu({ kicker, title, line, escape, inactive, options }: MatchMenu
   })
 
   return (
-    <div className="fixed inset-0 z-10 flex items-center bg-linear-to-r from-[#080c17]/90 via-[#080c17]/65 to-[#080c17]/20 pl-[8vw] text-[#f4ebd9] backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-10 flex items-center bg-linear-to-r from-[#160b29]/92 via-[#21103d]/70 to-[#160b29]/25 pl-[8vw] text-[#faf6ee] backdrop-blur-[2px]">
       <div>
-        <p className="text-xs font-bold tracking-[0.3em] text-[#d4a84f] uppercase">{kicker}</p>
-        <h2 className="m-0 mt-2 font-display text-5xl font-semibold tracking-[0.04em] sm:text-6xl">{title}</h2>
-        {line && <p className="mt-2 font-serif text-xl text-[#c99c68] italic">{line}</p>}
+        <p className="text-xs font-bold tracking-[0.3em] text-[#14b8a6] uppercase">{kicker}</p>
+        <h2 className="m-0 mt-2 font-display text-5xl font-bold tracking-[0.04em] sm:text-6xl">{title}</h2>
+        {line && <p className="mt-2 font-serif text-xl text-[#d6b384] italic">{line}</p>}
         <Menu items={options} selected={selected} onSelect={setSelected} onActivate={choose} className="mt-9" />
-        <div className="mt-10 hidden flex-wrap items-center gap-4 text-xs tracking-widest text-[#c99c68]/80 uppercase sm:flex">
-          <span className="sacred-keycap">&uarr;&darr;</span>
+        <div className="mt-10 hidden flex-wrap items-center gap-4 text-xs tracking-widest text-[#d6b384]/80 uppercase sm:flex">
+          <span className="rang-keycap">&uarr;&darr;</span>
           <span>Choose</span>
-          <span className="sacred-keycap">Enter</span>
+          <span className="rang-keycap">Enter</span>
           <span>Select</span>
           {escape && (
             <>
-              <span className="sacred-keycap">Esc</span>
+              <span className="rang-keycap">Esc</span>
               <span>{escape}</span>
             </>
           )}

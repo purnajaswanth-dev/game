@@ -1,12 +1,11 @@
 import * as THREE from 'three'
 import { NOISE_GLSL } from './materials/noise.ts'
 
-// Celestial Festival twilight over the Sacred Realms: golden late-afternoon sun
-// sinking behind distant ridges and temple silhouettes, deep midnight-indigo overhead,
-// and warm amber-saffron haze.
+// Bright daytime Holi festival sky: clear azure zenith, warm golden sun,
+// soft white clouds, and light atmospheric distance haze.
 
-const SUN_DIRECTION = new THREE.Vector3(-0.42, 0.44, -0.87).normalize()
-const HAZE = new THREE.Color().setRGB(0.28, 0.14, 0.07)
+const SUN_DIRECTION = new THREE.Vector3(-0.45, 0.72, -0.53).normalize() // ~46° elevation: crisp daytime shadows
+const HAZE = new THREE.Color().setRGB(0.68, 0.8, 0.92) // light daytime sky haze
 
 const SKY_VERTEX = /* glsl */ `
   varying vec3 vDirection;
@@ -41,31 +40,32 @@ const SKY_FRAGMENT = /* glsl */ `
     float sun = max(dot(d, uSun), 0.0);
     float up = clamp(d.y, 0.0, 1.0);
     vec2 heading = normalize(d.xz + 1e-5);
-    float sunward = pow(max(dot(heading, normalize(uSun.xz)), 0.0), 2.0);
 
-    // Golden-saffron horizon, royal rose-amber mid-sky, deep midnight-indigo zenith
-    vec3 horizon = mix(vec3(0.32, 0.14, 0.08), vec3(1.18, 0.54, 0.16), sunward);
-    vec3 color = mix(horizon, vec3(0.08, 0.055, 0.13), smoothstep(0.0, 0.18, up));
-    color = mix(color, vec3(0.012, 0.02, 0.065), smoothstep(0.22, 0.88, up));
-    color += vec3(1.3, 0.65, 0.22) * (pow(sun, 8.0) * 0.45 + pow(sun, 80.0) * 1.4);
-    color += vec3(1.2, 0.78, 0.35) * uSunDisc * smoothstep(0.99935, 0.9997, sun);
+    // Clear blue daytime sky: warm sunlit horizon -> bright sky blue -> deep azure zenith
+    vec3 horizon = vec3(0.76, 0.86, 0.96);
+    vec3 midSky = vec3(0.32, 0.62, 0.94);
+    vec3 zenith = vec3(0.11, 0.36, 0.78);
+    vec3 color = mix(horizon, midSky, smoothstep(0.0, 0.25, up));
+    color = mix(color, zenith, smoothstep(0.25, 0.9, up));
+
+    // Warm sun halo and disc
+    color += vec3(1.0, 0.88, 0.65) * (pow(sun, 10.0) * 0.28 + pow(sun, 90.0) * 0.8);
+    color += vec3(1.4, 1.25, 0.95) * uSunDisc * smoothstep(0.99935, 0.9997, sun);
 
     if (d.y > 0.0) {
-      vec2 p = d.xz / (d.y + 0.12) * 1.35 + vec2(3.7, 1.3);
+      vec2 p = d.xz / (d.y + 0.14) * 1.2 + vec2(3.7, 1.3);
       float density = clouds(p);
-      float cover = smoothstep(-0.18, 0.22, density);
-      float edge = clamp((density - clouds(p + normalize(uSun.xz) * 0.08)) * 6.0, 0.0, 1.0);
-      float glow = 0.08 + 0.35 * sunward + 2.4 * pow(sun, 6.0);
-      vec3 cloud = vec3(0.03, 0.026, 0.05) + vec3(1.25, 0.58, 0.2) * glow * (0.08 + edge * edge) * (1.0 - 0.7 * up);
-      color = mix(color, cloud, cover * smoothstep(0.0, 0.08, d.y) * 0.88);
+      float cover = smoothstep(0.02, 0.32, density);
+      vec3 cloud = mix(vec3(0.88, 0.92, 0.97), vec3(1.08, 1.04, 0.96), pow(sun, 3.0));
+      color = mix(color, cloud, cover * smoothstep(0.0, 0.1, d.y) * 0.72);
     }
 
-    // Distant mountain range with subtle stepped temple-shikhara silhouettes
-    float ridge = 0.032 + 0.028 * noise(heading * 2.5, vec2(4096.0)) + 0.012 * noise(heading * 9.0 + 3.0, vec2(4096.0));
-    float spire = step(0.92, noise(heading * 14.0 + 7.0, vec2(4096.0))) * 0.028;
+    // Distant sandstone hills and temple-shikhara silhouettes
+    float ridge = 0.026 + 0.022 * noise(heading * 2.5, vec2(4096.0)) + 0.008 * noise(heading * 9.0 + 3.0, vec2(4096.0));
+    float spire = step(0.92, noise(heading * 14.0 + 7.0, vec2(4096.0))) * 0.022;
     ridge += spire;
     float land = 1.0 - smoothstep(ridge - 0.002, ridge + 0.002, d.y);
-    color = mix(color, mix(vec3(0.035, 0.028, 0.045), uHaze, 0.5 + 0.5 * smoothstep(-0.1, ridge, d.y)), land);
+    color = mix(color, mix(vec3(0.45, 0.42, 0.48), uHaze, 0.65 + 0.35 * smoothstep(-0.1, ridge, d.y)), land);
     gl_FragColor = vec4(color, 1.0);
   }
 `
@@ -99,11 +99,11 @@ function getSkyEnvironment(renderer: THREE.WebGLRenderer) {
 
 export function addSunsetLighting(scene: THREE.Scene, renderer: THREE.WebGLRenderer, shadowExtent: number) {
   scene.environment = getSkyEnvironment(renderer)
-  scene.environmentIntensity = 1.5
-  // Cool twilight indigo from above, warm sandstone bounce from below
-  scene.add(new THREE.HemisphereLight('#768fd1', '#7d522d', 2.4))
+  scene.environmentIntensity = 0.95
+  // Bright daytime sky fill + warm sandstone bounce
+  scene.add(new THREE.HemisphereLight('#a8d4ff', '#c9a679', 1.75))
 
-  const sun = new THREE.DirectionalLight('#ffc278', 6.2)
+  const sun = new THREE.DirectionalLight('#fff2d6', 3.4)
   sun.position.copy(SUN_DIRECTION).multiplyScalar(shadowExtent * 2.5)
   sun.castShadow = true
   sun.shadow.mapSize.set(4096, 4096)
@@ -122,9 +122,9 @@ export function addSunsetLighting(scene: THREE.Scene, renderer: THREE.WebGLRende
 let skyDome: THREE.Mesh | undefined
 
 export function addSunsetSky(scene: THREE.Scene) {
-  skyDome ??= createSky(18)
+  skyDome ??= createSky(14)
   scene.add(skyDome)
-  scene.fog = new THREE.FogExp2(HAZE, 0.003)
+  scene.fog = new THREE.FogExp2(HAZE, 0.0017)
 }
 
 const shadowRight = new THREE.Vector3()

@@ -8,14 +8,8 @@ import { minutes, type MatchSettings } from './matchSettings.ts'
 import type { Combatant } from '../sim/simulation.ts'
 import { TDM } from './tdm/config.ts'
 import { createTdmMode, lineUp as tdmLineUp } from './tdm/mode.ts'
+import { createTriMode, lineUp as triLineUp } from './tri/mode.ts'
 
-// Every game mode: what the arena screen says about it, how it lines the
-// machines up, and its adapter for the match runtime (the MatchMode
-// contract, sim/matchMode.ts). A new mode is its own folder plus an entry here.
-
-// What a mode is started with: the machines (seated as its lineUp said),
-// the arena and its physics world, the match seed and settings. What the
-// browser draws of it besides the machines: scenery.ts.
 export interface ModeContext {
   combatants: readonly Combatant[]
   arena: Arena
@@ -24,7 +18,6 @@ export interface ModeContext {
   settings: MatchSettings
 }
 
-// One entry per mode id (ids.ts): the arena screen's card, the line-up, the adapter.
 interface ModeEntry {
   label: string
   tags: string[]
@@ -35,18 +28,26 @@ interface ModeEntry {
 
 export const MODES = {
   tdm: {
-    label: 'Team Deathmatch',
-    tags: [`${TDM.teamSize} vs ${TDM.teamSize}`, minutes(TDM.duration), 'most kills wins'],
+    label: 'Two Teams',
+    tags: [`${TDM.teamSize} vs ${TDM.teamSize}`, minutes(TDM.duration), 'Team Magenta vs Turquoise'],
     blurb:
-      'Two teams of four, ten minutes, no kill limit: every wreck scores for your team, and more wrecks at the buzzer wins — a tie goes to overtime, next kill wins. Stick together, cover each other, finish the damaged.',
+      'Two rival festival crews clash across the three regions. Share regional progression points, transfer colour to teammates, unlock gateways together, and race to the Divine City.',
     lineUp: tdmLineUp,
     create: ({ combatants, arena, world, seed, settings }: ModeContext) => createTdmMode(combatants, arena, world, seed, settings),
   },
-  ffa: {
-    label: 'Free for All',
-    tags: [`${FFA.grid} machines`, minutes(FFA.duration), 'most wrecks wins'],
+  tri: {
+    label: 'Three Teams',
+    tags: ['3 vs 3 vs 3', minutes(TDM.duration), 'Magenta · Turquoise · Saffron'],
     blurb:
-      'No crews, no allies. Eight machines, ten minutes, everyone shoots everyone — the most wrecks at the buzzer takes the arena, and a tie goes to overtime. Grab the pickups, fight over the hot zone.',
+      'Three festival factions compete simultaneously across the Festival Outskirts, Royal District, and Divine City. Outpaint rivals, drain their colour tanks, and claim the plaza first.',
+    lineUp: triLineUp,
+    create: ({ combatants, arena, world, seed, settings }: ModeContext) => createTriMode(combatants, arena, world, seed, settings),
+  },
+  ffa: {
+    label: 'Free-for-All',
+    tags: [`${FFA.grid} chariots`, minutes(FFA.duration), 'Every driver for themselves'],
+    blurb:
+      'Every competitor drives in their own signature colour. Paint territory, drain rival tanks, unlock the regional barriers solo, and cross the Divine City finish line first.',
     lineUp: ffaLineUp,
     create: ({ combatants, arena, world, seed, settings }: ModeContext) => createFfaMode(combatants, arena, world, seed, settings),
   },

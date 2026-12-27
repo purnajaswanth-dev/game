@@ -20,17 +20,17 @@ const offices = (lit: number): Rooms => ({ bay: 3, storey: 3.8, depth: 9, lit, k
 const shops = (lit: number): Rooms => ({ bay: 4.6, storey: 4.6, depth: 8, lit, kind: 2 })
 
 export const FACADES = {
-  redBrick: { recipe: brickFacade({ brick: '#8a3d2b', mortar: '#c4a682', trim: '#d4a84f', frame: '#4a3520' }), rooms: homes(0.55) }, // Red Agra sandstone palace
-  brownBrick: { recipe: brickFacade({ brick: '#9c7149', mortar: '#cfb48e', trim: '#d4a84f', frame: '#3b2918' }), rooms: homes(0.5) }, // Carved ochre sandstone
-  creamBrick: { recipe: brickFacade({ brick: '#c9b08a', mortar: '#9e8564', frame: '#593e25', soot: 0.12 }), rooms: homes(0.6) }, // Warm cream sandstone
-  burntBrick: { recipe: brickFacade({ brick: '#6e3226', frame: '#2e1d15', soot: 0.25 }), rooms: homes(0.45) }, // Deep terracotta haveli
-  greyPanel: { recipe: panelFacade({ concrete: '#b5946e', frame: '#5c4028' }), rooms: panels(0.5) }, // Dressed sandstone blocks
-  beigePanel: { recipe: panelFacade({ concrete: '#cfa87a', frame: '#8c3b24', soot: 0.1 }), rooms: panels(0.45) }, // Golden Jaisalmer stone
-  blueGlass: { recipe: curtainWall({ tint: '#2b4d6e', mullion: '#d4a84f' }), rooms: offices(0.55) }, // Midnight-blue & gold jali
-  bronzeGlass: { recipe: curtainWall({ tint: '#7a5833', mullion: '#d4a84f' }), rooms: offices(0.5) }, // Bronze & gold lattice
-  shops: { recipe: shopfront({ fascia: '#2a1d14', pier: '#b58b60', frame: '#d4a84f' }), rooms: shops(0.75) }, // Illuminated bazaar arcade
-  redShops: { recipe: shopfront({ fascia: '#6e231a', pier: '#9e744b', frame: '#d4a84f' }), rooms: shops(0.7) }, // Vermilion & sandstone colonnade
-  lobby: { recipe: shopfront({ fascia: '#141e36', pier: '#c9a87c', frame: '#e8c26d' }), rooms: { ...shops(0.95), kind: 1 } }, // Royal palace grand hall
+  redBrick: { recipe: brickFacade({ brick: '#d96b60', mortar: '#f0dec2', trim: '#f5b82e', frame: '#4a235a' }), rooms: homes(0.2) }, // Jaipur terracotta-pink haveli
+  brownBrick: { recipe: brickFacade({ brick: '#d6a468', mortar: '#f2e4cc', trim: '#f58220', frame: '#2d1654' }), rooms: homes(0.2) }, // Warm sandstone haveli
+  creamBrick: { recipe: brickFacade({ brick: '#e8d8bd', mortar: '#c4ab86', frame: '#14b8a6', soot: 0.05 }), rooms: homes(0.25) }, // Ivory & turquoise palace
+  burntBrick: { recipe: brickFacade({ brick: '#9c4278', frame: '#260e36', soot: 0.08 }), rooms: homes(0.2) }, // Royal magenta-plum facade
+  greyPanel: { recipe: panelFacade({ concrete: '#d6b384', frame: '#4a235a' }), rooms: panels(0.2) }, // Dressed sandstone blocks
+  beigePanel: { recipe: panelFacade({ concrete: '#e8c488', frame: '#d9268a', soot: 0.05 }), rooms: panels(0.2) }, // Golden Jaisalmer stone
+  blueGlass: { recipe: curtainWall({ tint: '#2a8e9c', mullion: '#f5b82e' }), rooms: offices(0.25) }, // Turquoise & gold jali
+  bronzeGlass: { recipe: curtainWall({ tint: '#8e4585', mullion: '#f5b82e' }), rooms: offices(0.2) }, // Royal purple & gold lattice
+  shops: { recipe: shopfront({ fascia: '#2d1654', pier: '#d6b384', frame: '#f5b82e' }), rooms: shops(0.35) }, // Festive bazaar arcade
+  redShops: { recipe: shopfront({ fascia: '#b82575', pier: '#e0b884', frame: '#f5b82e' }), rooms: shops(0.35) }, // Magenta & sandstone colonnade
+  lobby: { recipe: shopfront({ fascia: '#14b8a6', pier: '#f4ebd9', frame: '#f5b82e' }), rooms: { ...shops(0.45), kind: 1 } }, // Royal festival grand hall
 } satisfies Record<string, { recipe: SurfaceRecipe; rooms: Rooms }>
 
 export type FacadeStyle = keyof typeof FACADES

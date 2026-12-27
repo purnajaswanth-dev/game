@@ -547,3 +547,59 @@ export function ambience() {
   }
   return seamless(finish(data, 1, 0.55), 0.5)
 }
+
+// Cinematic Indian-inspired electronic menu theme (8s seamless loop).
+export function menuMusic() {
+  const rng = createRng(21)
+  const data = samples(8.5)
+  // Raag-inspired motif frequencies (Hz)
+  const notes = [220, 277.18, 329.63, 369.99, 440, 369.99, 329.63, 277.18]
+  let pad = 0
+  for (let i = 0; i < data.length; i++) {
+    const t = i / RATE
+    // Warm tanpura/synth pad foundation
+    const root = Math.sin(TAU * 110 * t) * 0.22 + Math.sin(TAU * 165 * t) * 0.14 + Math.sin(TAU * 220 * t) * 0.08
+    // Subtle tabla/electronic pulse every 0.5s
+    const beatT = t % 0.5
+    const pulse = Math.sin(TAU * (85 * Math.exp(-beatT * 18) + 55) * beatT) * decay(beatT, 0.09) * 0.28
+    // Plucked sitar-like melodic motif every 1.0s
+    const step = Math.floor(t) % notes.length
+    const nt = t % 1.0
+    const freq = notes[step]
+    const pluck = (Math.sin(TAU * freq * nt) * 0.5 + Math.sin(TAU * freq * 2 * nt) * 0.25 + (rng() * 2 - 1) * 0.04 * decay(nt, 0.02)) * decay(nt, 0.35) * 0.25
+    pad += pole(1200) * (root + pulse + pluck - pad)
+    data[i] = pad
+  }
+  return seamless(finish(data, 1.15, 0.6), 0.5)
+}
+
+// Energetic 132 BPM Holi festival racing/combat track (~7.27s seamless loop).
+export function gameMusic() {
+  const rng = createRng(22)
+  const beat = 60 / 132 // 0.4545s
+  const bars = 16 * beat
+  const data = samples(bars + 0.4)
+  const bassNotes = [110, 110, 146.83, 164.81] // A2, A2, D3, E3
+  const leadNotes = [440, 554.37, 659.25, 739.99, 659.25, 554.37, 440, 329.63]
+  let low = 0
+  for (let i = 0; i < data.length; i++) {
+    const t = i / RATE
+    const bt = t % beat
+    const barIdx = Math.floor(t / (beat * 4)) % bassNotes.length
+    const bassFreq = bassNotes[barIdx]
+    // Driving kick + dholak-style low-mid thump
+    const kick = Math.sin(TAU * (120 * Math.exp(-bt * 24) + 52) * bt) * decay(bt, 0.11) * 0.42
+    // Crisp offbeat shaker/hi-hat
+    const offT = (t + beat * 0.5) % beat
+    const hat = (rng() * 2 - 1) * decay(offT, 0.025) * 0.14
+    // Rolling bassline
+    const bass = saw(bassFreq * t) * 0.18 * (0.55 + 0.45 * Math.sin((TAU * t) / beat))
+    // Energetic festival synth arpeggio (16th/8th feel)
+    const arpIdx = Math.floor(t / (beat * 0.5)) % leadNotes.length
+    const at = t % (beat * 0.5)
+    const arp = Math.sin(TAU * leadNotes[arpIdx] * at) * decay(at, 0.14) * 0.16
+    low += pole(2600) * (kick + bass + arp - low)
+    data[i] = low + hat
+  }
+  return seamless(finish(data, 1.2, 0.55), 0.4)
+}

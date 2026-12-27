@@ -123,14 +123,14 @@ function Searching({ search, inGame }: { search: Extract<Search, { phase: 'conne
   return (
     <div
       role="status"
-      className={`fixed z-30 flex items-center gap-3 rounded-sm border border-[#d4a84f]/35 bg-[#0e1526]/90 px-4 py-2 text-xs font-bold tracking-[0.2em] whitespace-nowrap text-[#f4ebd9] uppercase backdrop-blur-md ${inGame ? 'top-1/2 right-[2.2vw] -translate-y-1/2' : 'top-4 left-1/2 -translate-x-1/2'}`}
+      className={`fixed z-30 flex items-center gap-3 rounded-sm border border-[#f5b82e]/40 bg-[#21103d]/92 px-4 py-2 text-xs font-bold tracking-[0.2em] whitespace-nowrap text-[#faf6ee] uppercase backdrop-blur-md ${inGame ? 'top-1/2 right-[2.2vw] -translate-y-1/2' : 'top-4 left-1/2 -translate-x-1/2'}`}
     >
-      <span className="h-2 w-2 animate-pulse rounded-full bg-[#e8c26d]" />
-      <span className="text-[#e8c26d]">
+      <span className="h-2 w-2 animate-pulse rounded-full bg-[#d9268a]" />
+      <span className="text-[#f5b82e]">
         {modeName(search.mode)} · {mapName(search.map)}
       </span>
       <span className="tabular-nums">{text}</span>
-      <button onClick={cancelSearch} className="ml-2 text-[#c99c68] uppercase hover:text-red-400">
+      <button onClick={cancelSearch} className="ml-2 text-[#14b8a6] uppercase hover:text-[#faf6ee]">
         Cancel
       </button>
     </div>
@@ -144,7 +144,7 @@ function Note({ search }: { search: Search }) {
   return (
     <p
       role="status"
-      className="fixed bottom-6 left-1/2 z-30 -translate-x-1/2 rounded-sm border border-[#d4a84f]/35 bg-[#0e1526]/95 px-5 py-2.5 font-serif text-lg whitespace-nowrap text-[#f4ebd9] italic backdrop-blur-md"
+      className="fixed bottom-6 left-1/2 z-30 -translate-x-1/2 rounded-sm border border-[#f5b82e]/40 bg-[#21103d]/95 px-5 py-2.5 font-serif text-lg whitespace-nowrap text-[#faf6ee] italic backdrop-blur-md"
     >
       {note}
     </p>

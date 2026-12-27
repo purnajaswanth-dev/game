@@ -111,9 +111,9 @@ export interface Livery {
 }
 
 export const LIVERIES = {
-  hazard: { paint: '#d4942a', patch: '#2b1e12' }, // Royal Saffron & Dark Bronze
-  crimson: { paint: '#9c271b', patch: '#1c1210' }, // Vermilion & Obsidian
-  cobalt: { paint: '#1f4478', patch: '#121a2b' }, // Midnight Indigo & Antique Gold
+  hazard: { paint: '#f58220', patch: '#2d1654' }, // Saffron Orange & Royal Purple
+  crimson: { paint: '#d9268a', patch: '#260e36' }, // Vibrant Magenta & Deep Plum
+  cobalt: { paint: '#14b8a6', patch: '#1a103b' }, // Turquoise & Royal Indigo
 } satisfies Record<string, Livery>
 
 export const materials = {
@@ -159,8 +159,8 @@ export const materials = {
   roof: () => surface(concrete({ tint: '#9e7852', cracks: 0.12 })),
   bodywork: (paint: string) => surface(plating({ paint, patch: paint, bare: '#c9a66b', rust: 0.1, wear: 0.15, rows: 2, rivets: false, size: 512 })),
   bark: () => surface(bark()),
-  // sacred ghat reservoir: deep teal-indigo reflective water
-  water: () => memo('water', () => new THREE.MeshStandardMaterial({ color: '#0a1f29', roughness: 0.08, metalness: 0.45 })),
+  // sacred ghat reservoir: bright turquoise-teal reflective daytime water
+  water: () => memo('water', () => new THREE.MeshStandardMaterial({ color: '#147a87', roughness: 0.08, metalness: 0.4 })),
   facade,
   glow: (color: string, intensity: number) => additive(`glow:${color}:${intensity}`, () => (glowTexture ??= createGlowTexture()), color, intensity),
   neon: (text: string, color: string, vertical = false) =>

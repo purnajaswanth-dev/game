@@ -92,17 +92,17 @@ export function createEmblemTexture() {
   return toTexture(drawCrest(512, 7))
 }
 
-// Ceremonial saffron & antique-gold festival tapestry banner
+// Vibrant Holi festival tapestry banner (magenta, saffron, turquoise & gold)
 export function createBannerTexture() {
   const width = 256
   const height = 512
   const rng = createRng(11)
   const { canvas, ctx } = createCanvas(width, height)
 
-  const cloth = ctx.createLinearGradient(0, 0, width, 0)
-  cloth.addColorStop(0, '#8c3512')
-  cloth.addColorStop(0.5, '#c95c1a')
-  cloth.addColorStop(1, '#8c3512')
+  const cloth = ctx.createLinearGradient(0, 0, 0, height)
+  cloth.addColorStop(0, '#d9268a')
+  cloth.addColorStop(0.5, '#f58220')
+  cloth.addColorStop(1, '#14b8a6')
   ctx.fillStyle = cloth
   ctx.fillRect(0, 0, width, height)
 
@@ -220,9 +220,9 @@ export function createNeonTexture(text: string, _color: string, vertical: boolea
 }
 
 const PANELS = [
-  { sky: ['#0e1526', '#182747'], headline: 'SURYA MANDAPA', tagline: 'THE SUN COURTYARD', accent: '#d4a84f', ink: '#f4ebd9' },
-  { sky: ['#7a2518', '#2a0d08'], headline: 'RAJPATH NAGARI', tagline: 'FESTIVAL OF LIGHTS', accent: '#e8c26d', ink: '#f4ebd9' },
-  { sky: ['#b88a56', '#694726'], headline: 'SANGAM GHAT', tagline: 'SACRED WATERS', accent: '#141e36', ink: '#f4ebd9' },
+  { sky: ['#2d1654', '#d9268a'], headline: 'RANG FESTIVAL', tagline: 'OWN THE COLOURS', accent: '#f5b82e', ink: '#faf6ee' },
+  { sky: ['#f58220', '#d9268a'], headline: 'SURYA MANDAPA', tagline: 'RULE THE ARENA', accent: '#faf6ee', ink: '#faf6ee' },
+  { sky: ['#14b8a6', '#1a0d2e'], headline: 'SANGAM GHAT', tagline: 'FESTIVAL OF COLOURS', accent: '#f5b82e', ink: '#faf6ee' },
 ]
 
 // Illuminated royal tapestry / carved stone panel

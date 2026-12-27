@@ -12,6 +12,8 @@ import { NetError, type Link } from '../net/connection.ts'
 import { settings, updateSettings } from '../view/settings.ts'
 import { ChatBox } from '../hud/Chat.tsx'
 import { Hud, type HudHandle } from '../hud/Hud.tsx'
+import { TouchControls } from '../hud/TouchControls.tsx'
+import { setMusicTrack } from '../view/audio.ts'
 import { Drawer } from './Drawer.tsx'
 import { ExitConfirm } from './ExitConfirm.tsx'
 import { LoadingOverlay } from './LoadingOverlay.tsx'
@@ -178,6 +180,10 @@ export function GameCanvas({ loadout, mode, map, difficulty, link, onExit }: Gam
     }
   }, [match, drawer, leaving])
   useEffect(() => hudRef.current?.scoreboard(scores), [scores])
+  useEffect(() => {
+    if (phase === 'playing') setMusicTrack('gameplay')
+    else if (phase === 'victory' || phase === 'defeat') setMusicTrack('none')
+  }, [phase])
 
   const resume = () => {
     match?.pause(false)
@@ -190,8 +196,22 @@ export function GameCanvas({ loadout, mode, map, difficulty, link, onExit }: Gam
 
   return (
     <>
-      <div ref={containerRef} className="fixed inset-0 cursor-none bg-[#0b0908]" /> {/* the crosshair is the pointer */}
+      <div ref={containerRef} className="fixed inset-0 cursor-none bg-[#160b29]" /> {/* the crosshair is the pointer */}
       <Hud ref={hudRef} mode={link ? (link.welcome.mode as Mode) : mode} /> {/* online: the room's mode */}
+      {phase === 'playing' && <TouchControls />}
+      {phase === 'playing' && (
+        <button
+          onClick={() => {
+            document.exitPointerLock?.()
+            match?.pause(true)
+          }}
+          aria-label="Open match menu"
+          title="Menu (Esc)"
+          className="fixed bottom-6 right-6 z-10 flex items-center gap-2 rounded-sm border border-[#f5b82e]/35 bg-[#21103d]/80 px-3.5 py-2 text-xs font-bold tracking-[0.2em] text-[#faf6ee] uppercase backdrop-blur-md transition-colors hover:border-[#f5b82e] hover:text-[#f5b82e]"
+        >
+          Menu
+        </button>
+      )}
       {chat && chatActive && <ChatBox chat={chat} onTyping={typing} />}
       {/* the match's loading: the bar is the share of steps finished, the line under it the one running */}
       {phase === 'loading' && (
@@ -242,13 +262,13 @@ function Lost({ reason, onExit }: { reason: string; onExit: () => void }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onExit])
   return (
-    <div role="alertdialog" aria-labelledby="lost-title" className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 text-[#f2ece0]">
-      <div className="flex w-[min(90vw,440px)] flex-col items-center border border-white/10 bg-[#12161f] px-9 py-8 text-center shadow-[0_24px_70px_rgba(0,0,0,0.65)]">
-        <p className="text-xs font-bold tracking-[0.3em] text-red-400 uppercase">Online</p>
+    <div role="alertdialog" aria-labelledby="lost-title" className="fixed inset-0 z-20 flex items-center justify-center bg-[#0d061a]/75 text-[#faf6ee] backdrop-blur-xs">
+      <div className="rang-panel flex w-[min(90vw,440px)] flex-col items-center rounded-sm px-9 py-8 text-center">
+        <p className="text-xs font-bold tracking-[0.3em] text-[#d9268a] uppercase">Online</p>
         <h2 id="lost-title" className="m-0 mt-2 font-display text-4xl font-semibold">
           Connection lost
         </h2>
-        <p className="mt-3 font-display text-base text-neutral-300 italic">{reason}</p>
+        <p className="mt-3 font-serif text-lg text-[#d6b384] italic">{reason}</p>
         <ActionButton primary title="Back to garage" line="Leave this match" onClick={onExit} className="mt-7 w-full" />
       </div>
     </div>

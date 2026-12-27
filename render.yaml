@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: rang-server
+    runtime: node
+    plan: free
+    rootDir: game
+    buildCommand: npm ci && npm run server:build
+    startCommand: node dist-server/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "7360"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: ALLOW_GUESTS
+        value: "1"
+      - key: MAX_ROOMS
+        value: "12"
+      - key: MAX_LOBBIES
+        value: "24"
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: NAKAMA_ENCRYPTION_KEY
+        generateValue: true
+
+  - type: web
+    name: rang-client
+    runtime: static
+    rootDir: game
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_MATCH_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

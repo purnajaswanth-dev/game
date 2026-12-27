@@ -9,7 +9,7 @@ import { buildRammer } from './models/rammer.ts'
 import { buildRazor } from './models/razor.ts'
 import { buildScout } from './models/scout.ts'
 import type { Chassis, ModelParts, VehicleOptions } from './types.ts'
-import { VEHICLES, type VehicleId } from './vehicles.ts'
+import { VEHICLE_SCALE, VEHICLES, type VehicleId } from './vehicles.ts'
 
 // What every model shares, around the body its own builder makes
 // (models/<id>.ts): the body merged into a few meshes, the turret on its
@@ -21,25 +21,27 @@ function assemble({ shell, turretAt, wheelWidth }: ModelParts, { wheelRadius, wh
   vehicle.name = 'vehicle'
   const body = mergeByMaterial(shell)
   body.name = 'body'
+  body.scale.setScalar(VEHICLE_SCALE)
   vehicle.add(body)
 
   const mount = TURRETS[turret]()
   mount.name = 'turret'
-  mount.position.set(...turretAt)
+  mount.scale.setScalar(VEHICLE_SCALE)
+  mount.position.set(turretAt[0] * VEHICLE_SCALE, turretAt[1] * VEHICLE_SCALE, turretAt[2] * VEHICLE_SCALE)
   vehicle.add(mount)
 
-  const wheel = buildWheel(wheelRadius, wheelWidth)
+  const wheel = buildWheel(wheelRadius / VEHICLE_SCALE, wheelWidth)
+  wheel.scale.setScalar(VEHICLE_SCALE)
   for (const [id, x, z] of wheels) {
     const instance = wheel.clone()
     instance.name = `wheel_${id}`
     instance.position.set(x, wheelRadius, z)
-    if (x < 0) instance.rotation.y = Math.PI // outer face out on the right side too
+    if (x < 0) instance.rotation.y = Math.PI
     vehicle.add(instance)
   }
   return vehicle
 }
 
-// Each vehicle's model, by id; a new vehicle adds its builder here.
 export const MODELS: Record<VehicleId, (options: VehicleOptions) => THREE.Group> = {
   razor: (options) => assemble(buildRazor(options), VEHICLES.razor.chassis, options.turret),
   brute: (options) => assemble(buildBrute(options), VEHICLES.brute.chassis, options.turret),

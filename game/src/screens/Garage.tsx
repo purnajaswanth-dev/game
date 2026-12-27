@@ -168,15 +168,15 @@ export function Garage({ loadout, onLoadout, onBack }: GarageProps) {
 
   return (
     <div
-      className="fixed inset-0 bg-[#080c17] bg-cover bg-center text-[#f4ebd9] before:absolute before:inset-0 before:bg-radial before:from-transparent before:to-[#080c17]/75 before:content-['']"
+      className="fixed inset-0 bg-[#160b29] bg-cover bg-center text-[#faf6ee] before:absolute before:inset-0 before:bg-radial before:from-transparent before:to-[#160b29]/80 before:content-['']"
       style={{ backgroundImage: `url('${MENU_BACKDROP}')` }}
     >
       <Turntable loadout={loadout} />
 
       <div className="pointer-events-none absolute top-6 left-6 sm:top-8 sm:left-[6vw]">
-        <p className="font-sans text-[0.65rem] font-bold tracking-[0.3em] text-[#d4a84f] uppercase">Sacred Realms</p>
-        <h1 className="m-0 font-display text-4xl font-semibold tracking-wider sm:text-6xl">Armoury</h1>
-        <p className="mt-1 font-serif text-lg text-[#e8c26d]/90 italic">Chariot &amp; Ordnance</p>
+        <p className="font-sans text-[0.65rem] font-bold tracking-[0.3em] text-[#14b8a6] uppercase">RANG</p>
+        <h1 className="m-0 font-display text-4xl font-bold tracking-wider sm:text-6xl">Garage</h1>
+        <p className="mt-1 font-serif text-lg text-[#f5b82e] italic">Select your chariot &amp; ordnance</p>
       </div>
 
       <Menu
@@ -188,24 +188,24 @@ export function Garage({ loadout, onLoadout, onBack }: GarageProps) {
       />
 
       {showLoadout ? (
-        <div className="sacred-panel pointer-events-none absolute top-6 right-6 w-[min(86vw,340px)] rounded-sm p-5 text-right sm:top-8 sm:right-[4vw] sm:w-84">
+        <div className="rang-panel pointer-events-none absolute top-6 right-6 w-[min(86vw,340px)] rounded-sm p-5 text-right sm:top-8 sm:right-[4vw] sm:w-84">
           <h2 className="m-0 font-display text-3xl font-semibold sm:text-4xl">Ordnance</h2>
-          <p className="mt-1 text-xs tracking-[0.2em] text-[#c99c68] uppercase">
+          <p className="mt-1 text-xs tracking-[0.2em] text-[#d6b384] uppercase">
             Turret · {place + 1} / {WEAPON_IDS.length}
           </p>
           <div className="mt-4 flex items-center justify-between gap-2">
-            <span className="font-display text-xl text-[#e8c26d] sm:text-2xl">{weapon.name}</span>
+            <span className="font-display text-xl text-[#f5b82e] sm:text-2xl">{weapon.name}</span>
             <span className="pointer-events-auto">
               <Pager what="weapon" onStep={cycle} />
             </span>
           </div>
           <SpecSheet specs={weaponSpecs(weapon)} />
-          <p className="mt-5 text-right font-serif text-base text-[#f4ebd9]/80 italic">{weapon.blurb}</p>
+          <p className="mt-5 text-right font-serif text-base text-[#faf6ee]/85 italic">{weapon.blurb}</p>
         </div>
       ) : (
-        <div className="sacred-panel pointer-events-none absolute top-6 right-6 w-[min(86vw,340px)] rounded-sm p-5 text-right sm:top-8 sm:right-[4vw] sm:w-84">
-          <h2 className="m-0 font-display text-3xl font-semibold text-[#e8c26d] sm:text-4xl">{vehicle.name}</h2>
-          <p className="mt-1 text-xs tracking-[0.2em] text-[#c99c68] uppercase">
+        <div className="rang-panel pointer-events-none absolute top-6 right-6 w-[min(86vw,340px)] rounded-sm p-5 text-right sm:top-8 sm:right-[4vw] sm:w-84">
+          <h2 className="m-0 font-display text-3xl font-semibold text-[#f5b82e] sm:text-4xl">{vehicle.name}</h2>
+          <p className="mt-1 text-xs tracking-[0.2em] text-[#d6b384] uppercase">
             {vehicle.kind}
             {FLEET && ` · ${VEHICLE_IDS.indexOf(loadout.vehicle) + 1} / ${VEHICLE_IDS.length}`}
           </p>
@@ -215,20 +215,20 @@ export function Garage({ loadout, onLoadout, onBack }: GarageProps) {
             </div>
           )}
           <SpecSheet specs={vehicleSpecs(vehicle)} />
-          <p className="mt-5 text-right font-serif text-base text-[#f4ebd9]/80 italic">{vehicle.blurb}</p>
+          <p className="mt-5 text-right font-serif text-base text-[#faf6ee]/85 italic">{vehicle.blurb}</p>
         </div>
       )}
 
-      <div className="absolute bottom-8 left-[6vw] hidden items-center gap-4 font-sans text-xs tracking-widest text-[#c99c68]/80 uppercase sm:flex">
-        <span className="sacred-keycap">&uarr;&darr;</span>
+      <div className="absolute bottom-8 left-[6vw] hidden items-center gap-4 font-sans text-xs tracking-widest text-[#d6b384]/85 uppercase sm:flex">
+        <span className="rang-keycap">&uarr;&darr;</span>
         <span>Choose</span>
         {pages && (
           <>
-            <span className="sacred-keycap">&larr;&rarr;</span>
+            <span className="rang-keycap">&larr;&rarr;</span>
             <span>{showLoadout ? 'Weapon' : 'Chariot'}</span>
           </>
         )}
-        <span className="sacred-keycap">Esc</span>
+        <span className="rang-keycap">Esc</span>
         <span>Back</span>
       </div>
     </div>

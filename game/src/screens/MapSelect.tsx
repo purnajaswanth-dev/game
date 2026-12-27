@@ -19,9 +19,10 @@ export interface Pick {
 }
 
 interface MapSelectProps {
-  pick: Pick // the last choice, shown first
-  loadout: Loadout // a custom lobby's seat is fitted with it
-  onStart: (pick: Pick) => void // practice against bots, or Find Match (Classic)
+  pick: Pick
+  initialTab?: 'mode' | 'custom'
+  loadout: Loadout
+  onStart: (pick: Pick) => void
   onBack: () => void
 }
 
@@ -63,14 +64,14 @@ const globe = (
 // arena, the bots and Practice / Classic, ←→ change the one chosen, Enter
 // goes down a row and on the last starts the match; Esc (or ↑ from the
 // arena) goes back to the modes. The mouse works too.
-export function MapSelect({ pick, loadout, onStart, onBack }: MapSelectProps) {
+export function MapSelect({ pick, initialTab = 'mode', loadout, onStart, onBack }: MapSelectProps) {
   const customStore = useCustom()
-  const lobby = customStore.phase !== 'off' // in a custom lobby: its waiting room first, or coming back/joining, and no Classic search
-  const [selected, setSelected] = useState(lobby ? CUSTOM : MODE_IDS.indexOf(pick.mode))
-  // the arena chosen for each mode, starting from the last pick where it hosts that mode
+  const lobby = customStore.phase !== 'off'
+  const startCustom = lobby || initialTab === 'custom'
+  const [selected, setSelected] = useState(startCustom ? CUSTOM : MODE_IDS.indexOf(pick.mode))
   const [difficulty, setDifficulty] = useState(pick.difficulty)
-  const [online, setOnline] = useState(pick.online) // what Enter starts: Classic, or Practice
-  const [row, setRow] = useState(lobby ? 0 : -1) // the choice the keys change: -1 the mode list, else a ROWS index (Custom: its own)
+  const [online, setOnline] = useState(pick.online)
+  const [row, setRow] = useState(startCustom ? 0 : -1)
   const [maps, setMaps] = useState(
     () => Object.fromEntries(MODE_IDS.map((mode) => [mode, mapsFor(mode).includes(pick.map) ? pick.map : mapsFor(mode)[0]])) as Record<Mode, MapId>,
   )

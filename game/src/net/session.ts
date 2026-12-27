@@ -71,11 +71,15 @@ async function signIn(): Promise<{ session: Session; guest: boolean }> {
 }
 
 // The session to show the game server when joining an online match: the
-// stored one, refreshed when close to expiry, else a guest's. Throws when
-// Nakama can't be reached.
+// stored one, refreshed when close to expiry, else a Nakama guest, or a
+// standalone guest token when Nakama is not deployed (no signup required).
 export async function freshSession() {
-  const { session, guest } = await signIn()
-  return { token: session.token, guest }
+  try {
+    const { session, guest } = await signIn()
+    return { token: session.token, guest }
+  } catch {
+    return { token: `guest:${deviceId()}`, guest: true }
+  }
 }
 
 async function signInNamed(): Promise<Player> {

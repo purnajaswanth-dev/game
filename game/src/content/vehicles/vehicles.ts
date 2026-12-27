@@ -252,5 +252,45 @@ const ROSTER = {
   },
 } satisfies Record<string, VehicleSpec>
 
+export const VEHICLE_SCALE = 0.72
+
+function scaleSpec(spec: VehicleSpec): VehicleSpec {
+  const s = VEHICLE_SCALE
+  return {
+    ...spec,
+    handling: {
+      ...spec.handling,
+      centreOfMass: spec.handling.centreOfMass * s,
+      linearDamping: 0.08,
+      coastBrake: spec.handling.coastBrake * 1.35,
+      steerRate: spec.handling.steerRate * 1.15,
+      suspensionRest: spec.handling.suspensionRest * s,
+      suspensionTravel: spec.handling.suspensionTravel * s,
+      suspensionStiffness: spec.handling.suspensionStiffness * 1.15,
+      suspensionCompression: spec.handling.suspensionCompression * 1.2,
+      suspensionRelaxation: spec.handling.suspensionRelaxation * 1.2,
+      frictionSlip: Math.max(1.85, spec.handling.frictionSlip * 1.15),
+      sideGrip: 1.35,
+      driftGrip: 0.08,
+    },
+    chassis: {
+      wheelRadius: spec.chassis.wheelRadius * s,
+      wheels: spec.chassis.wheels.map(([hub, x, z]) => [hub, x * s, z * s]),
+      shells: spec.chassis.shells.map(([hx, hy, hz, y, z]) => [hx * s, hy * s, hz * s, y * s, z * s]),
+      box: [spec.chassis.box[0] * s, spec.chassis.box[1] * s, spec.chassis.box[2] * s],
+    },
+    turret: {
+      mount: [spec.turret.mount[0] * s, spec.turret.mount[1] * s, spec.turret.mount[2] * s],
+      barrel: spec.turret.barrel * s,
+    },
+  }
+}
+
 export type VehicleId = keyof typeof ROSTER
-export const VEHICLES: Record<VehicleId, VehicleSpec> = ROSTER
+export const VEHICLES: Record<VehicleId, VehicleSpec> = {
+  razor: scaleSpec(ROSTER.razor),
+  brute: scaleSpec(ROSTER.brute),
+  scout: scaleSpec(ROSTER.scout),
+  buggy: scaleSpec(ROSTER.buggy),
+  rammer: scaleSpec(ROSTER.rammer),
+}

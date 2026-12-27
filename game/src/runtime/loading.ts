@@ -1,5 +1,6 @@
 import { initPhysics } from '../sim/physics.ts'
 import { getRenderer } from '../render/renderer.ts'
+import { preloadAurora } from '../view/aurora.ts'
 
 // Loading: real work a screen can't open without, run as a list of tasks
 // whose progress is reported as each one finishes. STARTUP is what the
@@ -72,6 +73,7 @@ export const MENU_BACKDROP = `${import.meta.env?.BASE_URL ?? '/'}bg/menu.jpg`
 export const STARTUP: Task[] = [
   { label: 'Starting physics', run: initPhysics, hint: "This browser couldn't start the physics engine (WebAssembly)." },
   { label: 'Starting graphics', run: getRenderer, hint: "This browser couldn't start WebGL. Turn on hardware acceleration, or try another browser." },
+  { label: 'Loading RANG Aurora', run: () => preloadAurora() },
   { label: 'Loading the menu', run: menuArt },
 ]
 

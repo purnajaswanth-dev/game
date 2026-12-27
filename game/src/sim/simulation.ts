@@ -12,6 +12,7 @@ import { createRng } from '../shared/rng.ts'
 import { createStats, type Stats } from './scoring.ts'
 import { createCar, driveCar, forwardSpeed, placeCar, rightIfUpended, wheelsOnGround, type Car, type DriveInput } from './drive.ts'
 import { VEHICLES, type VehicleId } from '../content/vehicles/vehicles.ts'
+import { RANG_BALANCE, regionForZ, type RegionId } from '../shared/rangBalance.ts'
 
 // The match's simulation: every machine in the arena driven, fired and
 // fought over fixed steps of Rapier physics, the mode's rules alongside.
@@ -65,6 +66,11 @@ export interface Combatant {
   crashCooldown: number
   stuck: number // seconds going nowhere (see RECOVER)
   recovery: number // seconds until it may be recovered again
+  colour: number
+  maxColour: number
+  region: RegionId
+  unlockedRegion: RegionId
+  regionScore: [number, number, number]
 }
 
 // Who takes a seat in the line-up, and in what.
@@ -94,6 +100,7 @@ export interface SimEvents {
   recovered(c: Combatant): void // stuck, put back on the road
   laid(id: number, owner: Combatant, at: THREE.Vector3): void // a mine went down
   gone(id: number): void // a mine is gone: it went off (its burst follows), lay out its life, or made room for another
+  barrier?(c: Combatant, unlocked: boolean, region: RegionId): void // RANG gateway unlocked or rejected
 }
 
 // A mine down: whose, where, and how long it has lain.
@@ -137,6 +144,10 @@ function reset(c: Combatant, spawn = c.spawn) {
   c.health = c.maxHealth
   c.alive = true
   c.deadFor = 0
+  c.colour = c.maxColour
+  c.region = regionForZ(spawn.position.z)
+  c.unlockedRegion = c.region
+  c.regionScore = [0, 0, 0]
   c.weapon = armWeapon(c.weapon.spec)
   Object.assign(c.control, { throttle: 0, steer: 0, handbrake: false, fire: false, recover: false, lock: -1 })
   c.stuck = 0
@@ -172,6 +183,11 @@ export function enlist(world: RAPIER.World, id: number, { name, team, seed, spaw
     crashCooldown: 0,
     stuck: 0,
     recovery: 0,
+    colour: RANG_BALANCE.colourTank.max,
+    maxColour: RANG_BALANCE.colourTank.max,
+    region: 1,
+    unlockedRegion: 1,
+    regionScore: [0, 0, 0],
   }
   reset(c)
   if (bot) c.brain = createBrain(seed, skill)
@@ -249,6 +265,94 @@ export function createSimulation({ world, arena, combatants, mode, events, seed,
   // One fixed step: bots think, every car drives and fires, the physics
   // steps, poses are read back (crashes found), rockets fly; then, while the
   // match is `live`, the rules tick and anyone due back in respawns.
+  const isDivineCity = arena.name === 'Divine City'
+  const refillStations = [
+    [-50, 310],
+    [50, 240],
+    [-50, 165],
+    [-62, 80],
+    [62, 0],
+    [-62, -80],
+    [-68, -165],
+    [68, -220],
+    [-52, -295],
+  ].map(([x, z]) => ({ x, z, pool: RANG_BALANCE.colourTank.stationCapacity, cooldown: 0 }))
+  const hitScoreAt = combatants.map(() => combatants.map(() => -Infinity))
+  const barrierWarnAt = combatants.map(() => -Infinity)
+
+  const isTeamMatch = () => combatants.some((a) => a.present && combatants.some((b) => b !== a && b.present && b.team === a.team))
+
+  function teamRegionScore(team: number, reg: RegionId): number {
+    if (!isTeamMatch()) return 0
+    return combatants.filter((m) => m.present && m.team === team).reduce((sum, m) => sum + m.regionScore[reg - 1], 0)
+  }
+
+  function stepDivineCity(dt: number) {
+    for (const s of refillStations) {
+      if (s.cooldown > 0) {
+        s.cooldown = Math.max(0, s.cooldown - dt)
+        if (s.cooldown === 0) s.pool = RANG_BALANCE.colourTank.stationCapacity
+      }
+    }
+    for (const c of combatants) {
+      if (!c.present || !c.alive) continue
+      const moved = Math.hypot(c.position.x - c.last.position.x, c.position.z - c.last.position.z)
+      if (moved > 0.05 && c.colour > 0) {
+        const cost = moved * RANG_BALANCE.colourTank.paintCostPerMetre
+        c.colour = Math.max(0, c.colour - cost)
+        const reg = regionForZ(c.position.z)
+        c.regionScore[reg - 1] += moved * 0.65
+      }
+      for (const s of refillStations) {
+        if (s.pool <= 0 || c.colour >= c.maxColour) continue
+        if (Math.hypot(c.position.x - s.x, c.position.z - s.z) <= RANG_BALANCE.colourTank.stationRadius) {
+          const give = Math.min(RANG_BALANCE.colourTank.refillRate * dt, c.maxColour - c.colour, s.pool)
+          c.colour += give
+          s.pool -= give
+          if (s.pool <= 0.1) s.cooldown = RANG_BALANCE.colourTank.stationCooldown
+        }
+      }
+      if (isTeamMatch()) {
+        for (const ally of combatants) {
+          if (ally === c || !ally.present || !ally.alive || ally.team !== c.team) continue
+          if (c.colour - ally.colour > 8 && c.position.distanceTo(ally.position) <= RANG_BALANCE.colourTank.transferRadius) {
+            const xfer = Math.min(RANG_BALANCE.colourTank.transferRate * dt, (c.colour - ally.colour) * 0.5)
+            c.colour -= xfer
+            ally.colour += xfer
+          }
+        }
+      }
+      const curReg = regionForZ(c.position.z)
+      if (curReg > c.unlockedRegion) {
+        const gateIndex = c.unlockedRegion - 1
+        const score = isTeamMatch() ? teamRegionScore(c.team, c.unlockedRegion) : c.regionScore[gateIndex]
+        if (score >= RANG_BALANCE.regions.hiddenThresholds[gateIndex]) {
+          c.unlockedRegion = (c.unlockedRegion + 1) as RegionId
+          events.barrier?.(c, true, c.unlockedRegion)
+          if (isTeamMatch()) {
+            for (const ally of combatants) if (ally.team === c.team && ally.unlockedRegion < c.unlockedRegion) ally.unlockedRegion = c.unlockedRegion
+          }
+        } else {
+          const gateZ = c.unlockedRegion === 1 ? RANG_BALANCE.regions.gateway1Z : RANG_BALANCE.regions.gateway2Z
+          const t = c.car.body.translation()
+          c.car.body.setTranslation({ x: t.x, y: t.y, z: gateZ + 3 }, true)
+          const v = c.car.body.linvel()
+          c.car.body.setLinvel({ x: v.x * 0.4, y: v.y, z: Math.max(4, Math.abs(v.z) * 0.4) }, true)
+          readPose(c)
+          if (elapsed - barrierWarnAt[c.id] >= 1.5) {
+            barrierWarnAt[c.id] = elapsed
+            events.barrier?.(c, false, c.unlockedRegion)
+          }
+        }
+      }
+      c.region = regionForZ(c.position.z)
+      // Finish line victory in Divine City (Region 3)
+      if (c.unlockedRegion === 3 && c.position.z <= RANG_BALANCE.regions.finishZ && rules.phase !== 'complete') {
+        Object.assign(rules, { phase: 'complete', winner: isTeamMatch() ? c.team : c.id, draw: false })
+      }
+    }
+  }
+
   function step(dt: number, live: boolean) {
     elapsed += dt
     const held = rules.phase === 'preMatch' // lined up on the grid: nobody moves or shoots yet
@@ -263,7 +367,10 @@ export function createSimulation({ world, arena, combatants, mode, events, seed,
         rightIfUpended(c.car, dt)
         const reloading = c.weapon.reload > 0
         holdLock(c, dt)
-        if (pullTrigger(c.weapon, c.control.fire && !held, dt)) fire(c)
+        if (pullTrigger(c.weapon, c.control.fire && !held && (!isDivineCity || c.colour > 0), dt)) {
+          if (isDivineCity) c.colour = Math.max(0, c.colour - RANG_BALANCE.colourTank.shotCost)
+          fire(c)
+        }
         if (reloading !== c.weapon.reload > 0) events.reloading(c, !reloading)
       } else {
         c.deadFor += dt
@@ -285,6 +392,7 @@ export function createSimulation({ world, arena, combatants, mode, events, seed,
       if (c.alive && !held) watchStuck(c, dt)
     }
     for (const c of combatants) if (c.present && c.alive) strike(c)
+    if (isDivineCity && live && !held) stepDivineCity(dt)
     flyRockets(dt)
     tendMines(dt)
     if (!live) return
@@ -557,8 +665,22 @@ export function createSimulation({ world, arena, combatants, mode, events, seed,
   // never the shooter's own machine, a teammate only if the mode allows it.
   function damage(victim: Combatant, amount: number, attacker: Combatant) {
     if (!victim.alive) return
+    if (isDivineCity && regionForZ(attacker.position.z) !== regionForZ(victim.position.z)) return
     const dealt = rules.damage(attacker.id, victim.id, amount) // protection (boosts, armor); wrecks hurt no one; nothing outside play
     if (dealt <= 0) return
+    if (isDivineCity) {
+      if (elapsed - hitScoreAt[attacker.id][victim.id] >= RANG_BALANCE.antiFarm.hitScoreCooldown) {
+        hitScoreAt[attacker.id][victim.id] = elapsed
+        attacker.regionScore[attacker.region - 1] += RANG_BALANCE.points.hit
+      }
+      if (victim.colour > 0) {
+        const drained = Math.min(victim.colour, dealt)
+        victim.colour -= drained
+        if (victim.colour === 0) attacker.regionScore[attacker.region - 1] += RANG_BALANCE.points.tankDrain
+        events.hurt(victim, attacker)
+        return
+      }
+    }
     victim.health = Math.max(0, victim.health - dealt)
     events.hurt(victim, attacker)
     if (victim.brain && hostile(victim, attacker)) provoke(victim.brain, attacker) // a teammate's stray round never turns a bot

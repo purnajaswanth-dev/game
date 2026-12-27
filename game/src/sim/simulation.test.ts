@@ -612,8 +612,8 @@ check(first !== replay('ffa', 8, 30), 'another seed, another match')
 // them as they are; play changed on purpose changes them here. On the real
 // arenas: server/server.test.ts.
 const GOLDEN = [
-  ['tdm', 'e30c0c94aad35bb1'],
-  ['ffa', 'ee1a52bf3e1e7bc1'],
+  ['tdm', '7650329cda03f0dc'],
+  ['ffa', '816c4b09aa36a68d'],
 ] as const
 for (const [kind, pinned] of GOLDEN) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(replay(kind, 7, 700)))

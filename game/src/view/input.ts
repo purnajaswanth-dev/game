@@ -1,13 +1,19 @@
-// Keyboard + mouse for the local driver, sampled once per frame. Mouse look
-// needs pointer lock, which a click on `surface` (the game canvas) requests.
+// Keyboard + mouse + optional touch controls for the local driver, sampled once per frame.
 export interface InputState {
-  throttle: number // W/S (arrow keys are for menus)
-  steer: number // A/D: 1 left, -1 right
+  throttle: number // W/S or ArrowUp/ArrowDown
+  steer: number // A/D or ArrowLeft/ArrowRight: 1 left, -1 right
   handbrake: boolean // Space
   recover: boolean // R: back on the road when stuck
-  fire: boolean // left mouse button
+  fire: boolean // left mouse button or touch fire
   lookX: number // pointer-locked mouse movement since the last read, pixels
   lookY: number
+}
+
+export const touchInput = {
+  throttle: 0,
+  steer: 0,
+  handbrake: false,
+  fire: false,
 }
 
 export function createInput(surface: HTMLElement) {
@@ -18,13 +24,13 @@ export function createInput(surface: HTMLElement) {
   const locked = () => document.pointerLockElement === surface
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.target instanceof HTMLInputElement && e.target.type === 'text') return // typed into a text box (the match chat): never driving
+    if (e.target instanceof HTMLInputElement && e.target.type === 'text') return
     keys.add(e.code)
-    if (e.code === 'Space' && !(e.target instanceof HTMLInputElement)) e.preventDefault() // the handbrake mustn't press a focused button; settings sliders keep their keys
+    if (e.code === 'Space' && !(e.target instanceof HTMLInputElement)) e.preventDefault()
   }
   const onKeyUp = (e: KeyboardEvent) => keys.delete(e.code)
   const lock = () => {
-    if (!locked()) Promise.resolve(surface.requestPointerLock()).catch(() => {}) // refused right after Esc; the next click retries
+    if (!locked()) Promise.resolve(surface.requestPointerLock()).catch(() => {})
   }
   const onMouseDown = (e: MouseEvent) => {
     if (e.button !== 0) return
@@ -54,20 +60,20 @@ export function createInput(surface: HTMLElement) {
   return {
     locked,
     lock,
+    unlock() {
+      if (locked()) document.exitPointerLock?.()
+    },
     read(out: InputState) {
-      out.throttle = +keys.has('KeyW') - +keys.has('KeyS')
-      out.steer = +keys.has('KeyA') - +keys.has('KeyD')
-      out.handbrake = keys.has('Space')
+      const kbThrottle = +(keys.has('KeyW') || keys.has('ArrowUp')) - +(keys.has('KeyS') || keys.has('ArrowDown'))
+      const kbSteer = +(keys.has('KeyA') || keys.has('ArrowLeft')) - +(keys.has('KeyD') || keys.has('ArrowRight'))
+      out.throttle = kbThrottle || touchInput.throttle
+      out.steer = kbSteer || touchInput.steer
+      out.handbrake = keys.has('Space') || touchInput.handbrake
       out.recover = keys.has('KeyR')
-      out.fire = fire
+      out.fire = fire || touchInput.fire
       out.lookX = lookX
       out.lookY = lookY
       lookX = lookY = 0
-      return out
-    },
-    unlock() {
-      if (locked()) document.exitPointerLock()
-      release()
     },
     dispose() {
       window.removeEventListener('keydown', onKeyDown)
@@ -76,7 +82,6 @@ export function createInput(surface: HTMLElement) {
       window.removeEventListener('mousemove', onMouseMove)
       window.removeEventListener('blur', release)
       surface.removeEventListener('mousedown', onMouseDown)
-      if (locked()) document.exitPointerLock()
     },
   }
 }

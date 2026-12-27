@@ -50,6 +50,14 @@ export function verifyToken(token: string, key: string, now = Date.now() / 1000)
 // hello says so) as Guest and the end of its user id.
 export const playerName = ({ uid, username }: Identity, guest: boolean) => (guest ? `Guest ${uid.slice(-4)}` : username.slice(0, 20))
 
+// Standalone guest identity when playing without Nakama (e.g. Render room play).
+export function guestIdentity(token: string): Identity | null {
+  if (!token.startsWith('guest:')) return null
+  const id = token.slice(6).replace(/[^a-zA-Z0-9_-]/g, '')
+  if (id.length < 4) return null
+  return { uid: `guest-${id.slice(0, 32)}`, username: 'Guest', expires: Number.MAX_SAFE_INTEGER }
+}
+
 // A token as Nakama would sign it — for the tests, which run with no Nakama.
 export function mintToken(claims: { uid: string; usn: string; exp: number }, key: string, alg = 'HS256') {
   const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')

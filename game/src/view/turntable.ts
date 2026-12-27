@@ -18,7 +18,7 @@ export function createTurntable(container: HTMLElement) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   const scene = new THREE.Scene() // no background: the page image shows through
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100)
-  camera.position.set(5.2, 2.2, 6.4)
+  camera.position.set(4.1, 1.8, 5.0)
 
   const sun = addSunsetLighting(scene, renderer, 6)
   const fill = new THREE.DirectionalLight('#9fb4ff', 0.6)
@@ -32,9 +32,9 @@ export function createTurntable(container: HTMLElement) {
   scene.add(shadowCatcher)
 
   const controls = new OrbitControls(camera, renderer.domElement)
-  controls.target.set(0, 1, 0.2)
-  controls.minDistance = 4
-  controls.maxDistance = 11
+  controls.target.set(0, 0.75, 0.1)
+  controls.minDistance = 3
+  controls.maxDistance = 9
   controls.maxPolarAngle = Math.PI * 0.49
   controls.autoRotate = true
   controls.autoRotateSpeed = 1.5

@@ -114,7 +114,7 @@ export const Hud = memo(function Hud({ mode, ref }: { mode: Mode; ref: Ref<HudHa
 
       {/* top right: minimap and match clock */}
       <div className="absolute top-[2.4vh] right-[2.2vw] flex flex-col items-center">
-        <div className="aspect-square w-[clamp(140px,12.5vw,230px)] rounded-full border-2 border-[#d4a84f]/45 bg-[#080c17]/40 shadow-[0_0_0_5px_rgba(8,12,23,0.45),0_0_24px_rgba(0,0,0,0.6)]">
+        <div className="aspect-square w-[clamp(140px,12.5vw,230px)] rounded-full border-2 border-[#f5b82e]/55 bg-[#160b29]/45 shadow-[0_0_0_5px_rgba(22,11,41,0.45),0_0_24px_rgba(0,0,0,0.45)]">
           <canvas data-hud="minimap" className="h-full w-full rounded-full" />
         </div>
         <p
@@ -201,12 +201,12 @@ export const Hud = memo(function Hud({ mode, ref }: { mode: Mode; ref: Ref<HudHa
         <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full">
           <defs>
             <linearGradient id="hud-gauge" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0.35" stopColor="#f4ebd9" />
-              <stop offset="0.75" stopColor="#d4a84f" />
-              <stop offset="1" stopColor="#d97724" />
+              <stop offset="0.25" stopColor="#14b8a6" />
+              <stop offset="0.65" stopColor="#f5b82e" />
+              <stop offset="1" stopColor="#d9268a" />
             </linearGradient>
           </defs>
-          <circle cx="100" cy="100" r="94" fill="rgba(8, 12, 23, 0.55)" stroke="rgba(212, 168, 79, 0.25)" strokeWidth="1.5" />
+          <circle cx="100" cy="100" r="94" fill="rgba(22, 11, 41, 0.58)" stroke="rgba(245, 184, 46, 0.35)" strokeWidth="1.5" />
           <circle
             cx="100"
             cy="100"
@@ -256,18 +256,37 @@ export const Hud = memo(function Hud({ mode, ref }: { mode: Mode; ref: Ref<HudHa
         </div>
       </div>
 
-      {/* bottom centre: health */}
-      <div className="absolute bottom-[4.6vh] left-1/2 flex -translate-x-1/2 items-center gap-3">
-        <svg viewBox="0 0 16 16" className="h-5 w-5 fill-current">
-          <path d="M6 1h4v5h5v4h-5v5H6v-5H1V6h5z" />
-        </svg>
-        <span data-hud="health" className="w-[2.6ch] text-[clamp(22px,2vw,34px)] leading-none font-extrabold italic tabular-nums">
-          100
-        </span>
-        <div data-hud="healthBar" data-low="off" className="group relative h-3.5 w-[clamp(220px,22vw,420px)] bg-white/10">
-          <div data-hud="healthTrail" className="absolute inset-y-0 left-0 w-full bg-white/35 transition-[width] delay-300 duration-700" />
-          <div data-hud="healthFill" className="absolute inset-y-0 left-0 w-full bg-[#f2ece0] group-data-[low=on]:bg-red-500" />
-          <div className="absolute inset-0" style={{ background: SEGMENTS }} />
+      {/* bottom centre: health & colour tank */}
+      <div className="absolute bottom-[4.6vh] left-1/2 flex -translate-x-1/2 flex-col items-center gap-2">
+        <p
+          data-hud="regionName"
+          className="rounded-sm border border-[#f5b82e]/35 bg-[#160b29]/75 px-3 py-0.5 text-[0.62rem] font-extrabold tracking-[0.25em] text-[#f5b82e] uppercase backdrop-blur-xs"
+        >
+          Region 1 · Festival Outskirts
+        </p>
+        <div className="flex items-center gap-3">
+          <svg viewBox="0 0 16 16" className="h-5 w-5 fill-current text-[#faf6ee]">
+            <path d="M6 1h4v5h5v4h-5v5H6v-5H1V6h5z" />
+          </svg>
+          <span data-hud="health" className="w-[2.6ch] text-[clamp(22px,2vw,34px)] leading-none font-extrabold italic tabular-nums">
+            100
+          </span>
+          <div data-hud="healthBar" data-low="off" className="group relative h-3.5 w-[clamp(200px,21vw,380px)] bg-white/10">
+            <div data-hud="healthTrail" className="absolute inset-y-0 left-0 w-full bg-white/35 transition-[width] delay-300 duration-700" />
+            <div data-hud="healthFill" className="absolute inset-y-0 left-0 w-full bg-[#faf6ee] group-data-[low=on]:bg-red-500" />
+            <div className="absolute inset-0" style={{ background: SEGMENTS }} />
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <span data-hud="colourLabel" data-empty="off" className="text-[0.62rem] font-extrabold tracking-[0.2em] text-[#20B9B2] uppercase data-[empty=on]:animate-pulse data-[empty=on]:text-[#E83E8C]">
+            Rang
+          </span>
+          <span data-hud="colourText" className="w-[3ch] text-sm leading-none font-extrabold text-[#20B9B2] tabular-nums">
+            100
+          </span>
+          <div className="relative h-2.5 w-[clamp(200px,21vw,380px)] overflow-hidden rounded-xs bg-white/10">
+            <div data-hud="colourFill" className="h-full w-full bg-linear-to-r from-[#E83E8C] via-[#F2A83B] to-[#20B9B2] transition-[width] duration-100" />
+          </div>
         </div>
       </div>
       {/* free for all: what was just picked up; the effects running */}
@@ -456,6 +475,10 @@ function collect(root: HTMLDivElement) {
     healthBar: one('healthBar'),
     healthTrail: one('healthTrail'),
     healthFill: one('healthFill'),
+    colourText: one('colourText'),
+    colourFill: one('colourFill'),
+    colourLabel: one('colourLabel'),
+    regionName: one('regionName'),
     hint: one('hint'),
     stuck: one('stuck'),
     pickup: one('pickup'),
@@ -610,6 +633,17 @@ function createView(getRoot: () => HTMLDivElement | null, getPanel: () => HudPan
       setStyle(el.healthFill, 'width', percent)
       setStyle(el.healthTrail, 'width', percent)
       el.healthBar.dataset.low = health <= 30 ? 'on' : 'off'
+
+      const colourPct = `${Math.max(0, Math.min(100, (player.colour / player.maxColour) * 100))}%`
+      const empty = player.colour <= 0
+      setText(el.colourText, empty ? '0' : String(Math.ceil(player.colour)))
+      setText(el.colourLabel, empty ? 'EMPTY' : 'RANG')
+      el.colourLabel.dataset.empty = empty ? 'on' : 'off'
+      setStyle(el.colourFill, 'width', colourPct)
+      const regionLabel =
+        player.region === 1 ? 'Region 1 · Festival Outskirts' : player.region === 2 ? 'Region 2 · Royal District' : 'Region 3 · Divine City'
+      const pts = Math.floor(player.regionScore[player.region - 1] ?? 0)
+      setText(el.regionName, `${regionLabel} · ${pts} pts`)
 
       // pickups: what was just picked up; each effect's time left
       setText(el.pickup, feedback.pickup)

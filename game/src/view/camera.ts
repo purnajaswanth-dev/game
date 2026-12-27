@@ -7,9 +7,9 @@ import { settings } from './settings.ts'
 const CHASE_CAMERA = {
   fov: 60,
   speedFov: 10, // extra degrees of FOV at top speed
-  followDistance: 8.5, // behind the pivot, along the aim line
-  followHeight: 1.7, // lens raised above the aim line, so the car sits low in frame, under the crosshair
-  pivotHeight: 1.6, // orbit pivot above the car's ground contact
+  followDistance: 6.2, // behind the pivot, proportioned to scaled vehicles
+  followHeight: 1.3, // lens raised above the aim line
+  pivotHeight: 1.2, // orbit pivot above the car's ground contact
   pitch: -0.05, // resting aim pitch (negative looks down)
   minPitch: -0.35,
   maxPitch: 0.3,

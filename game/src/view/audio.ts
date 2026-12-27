@@ -66,13 +66,15 @@ const CUES: Record<SoundCue, CueSpec> = {
   found: { make: () => [sounds.announce()], gain: 0.6, limit: 1, ui: true }, // a match found (Classic's ready check): heard on any screen, paused or not
 }
 
-type LoopKind = 'engine' | 'spin' | 'skid' | 'fire' | 'ambience'
+type LoopKind = 'engine' | 'spin' | 'skid' | 'fire' | 'ambience' | 'menuMusic' | 'gameMusic'
 const LOOPS: Record<LoopKind, { make: () => Float32Array; gain: number; reach: number }> = {
   engine: { make: sounds.engine, gain: 0.45, reach: 10 },
   spin: { make: sounds.spin, gain: 0.18, reach: 6 },
   skid: { make: sounds.skid, gain: 0.35, reach: 8 },
   fire: { make: sounds.fire, gain: 0.5, reach: 6 },
-  ambience: { make: sounds.ambience, gain: 0.12, reach: 1 },
+  ambience: { make: sounds.ambience, gain: 0.1, reach: 1 },
+  menuMusic: { make: sounds.menuMusic, gain: 0.28, reach: 1 },
+  gameMusic: { make: sounds.gameMusic, gain: 0.24, reach: 1 },
 }
 
 let cues: Record<SoundCue, AudioBuffer[]> | undefined
@@ -285,4 +287,37 @@ export function startEngine(): Engine {
       firing.onended = () => amp.disconnect()
     },
   }
+}
+
+let activeTrack: 'menu' | 'gameplay' | 'none' = 'none'
+let musicSource: AudioBufferSourceNode | null = null
+let musicGain: GainNode | null = null
+
+// Crossfades between the menu theme and energetic gameplay music, respecting browser autoplay.
+export function setMusicTrack(track: 'menu' | 'gameplay' | 'none') {
+  if (track === activeTrack && musicSource) return
+  activeTrack = track
+  const ctx = audio()
+  if (!ctx || !loops) return
+  const now = ctx.currentTime
+  if (musicGain && musicSource) {
+    const oldGain = musicGain
+    const oldSrc = musicSource
+    oldGain.gain.setTargetAtTime(0, now, 0.25)
+    oldSrc.stop(now + 1.2)
+    oldSrc.onended = () => oldGain.disconnect()
+    musicGain = null
+    musicSource = null
+  }
+  if (track === 'none') return
+  const kind = track === 'menu' ? 'menuMusic' : 'gameMusic'
+  const buffer = loops[kind]
+  if (!buffer) return
+  const src = new AudioBufferSourceNode(ctx, { buffer, loop: true })
+  const gain = new GainNode(ctx, { gain: 0 })
+  src.connect(gain).connect(music)
+  src.start()
+  gain.gain.setTargetAtTime(LOOPS[kind].gain, now, 0.4)
+  musicSource = src
+  musicGain = gain
 }

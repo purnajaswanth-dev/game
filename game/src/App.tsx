@@ -14,26 +14,18 @@ import { Loading } from './screens/Loading.tsx'
 import { MainMenu } from './screens/MainMenu.tsx'
 import { MapSelect, type Pick } from './screens/MapSelect.tsx'
 import { Matchmaking } from './screens/Matchmaking.tsx'
+import { ModeSelect } from './screens/ModeSelect.tsx'
 
-// Menu -> garage (pick the loadout, kept as it changes) -> menu; menu -> map select (mode and arena) -> match; the match exits back to the garage.
-// Classic's Find Match searches from the map select and keeps searching on
-// every screen; the match found shows over whatever is up (Matchmaking), and
-// once the server has seated the player, the game goes into that match from
-// wherever it is â€” a practice match ends there. A custom lobby's match
-// (net/lobbies.ts) goes the same way, and once it's over for the player they
-// are back on the arena screen's Custom entry: its waiting room (the list,
-// if they were kicked; the way back in, after a drop). An invite link
-// (?join=CODE) opens that entry and joins; a reload in a lobby goes back in.
-type Screen = 'loading' | 'menu' | 'garage' | 'map-select' | 'game'
+type Screen = 'loading' | 'menu' | 'mode-select' | 'garage' | 'map-select' | 'game'
 
 function App() {
   const [screen, setScreen] = useState<Screen>('loading')
-  const [loadout, setLoadout] = useState<Loadout>(savedLoadout) // the garage's last pick in this browser
-  const [pick, setPick] = useState<Pick>({ mode: 'tdm', map: 'mandapa', difficulty: 'normal', online: false })
-  const [seat, setSeat] = useState<Link | null>(null) // online: the seat being played; null in practice
-  const [run, setRun] = useState(0) // each match gets a fresh gameplay screen
+  const [loadout, setLoadout] = useState<Loadout>(savedLoadout)
+  const [pick, setPick] = useState<Pick>({ mode: 'tdm', map: 'city', difficulty: 'normal', online: false })
+  const [mapTab, setMapTab] = useState<'mode' | 'custom'>('mode')
+  const [seat, setSeat] = useState<Link | null>(null)
+  const [run, setRun] = useState(0)
 
-  // The server has seated the player: into its match, on its mode and arena.
   function play(found: Link) {
     const { mode, map } = found.welcome
     setSeat(found)
@@ -54,7 +46,6 @@ function App() {
       }),
     [],
   )
-  // A custom lobby's match: in when it seats the player, back to the Custom entry when it lets them go.
   useEffect(() => {
     let playing: Link | null = null
     return onCustom(() => {
@@ -63,15 +54,16 @@ function App() {
       if (found === playing) return
       playing = found
       if (found) return play(found)
-      if (now.phase === 'off') return // the match's screen says why the link ended; its exit leaves
-      setSeat(null) // never a seatless match screen: that would start a practice match
+      if (now.phase === 'off') return
+      setSeat(null)
+      setMapTab('custom')
       setScreen('map-select')
     })
   }, [])
 
   function changeLoadout(next: Loadout) {
     setLoadout(next)
-    saveLoadout(next) // the next visit starts with it
+    saveLoadout(next)
   }
 
   let content
@@ -79,17 +71,31 @@ function App() {
     content = (
       <Loading
         onDone={() => {
-          resumeSearch(loadout) // a reload with a search on: it goes on
+          resumeSearch(loadout)
           const url = new URL(location.href)
           const invite = readCode(url.searchParams.get('join') ?? '')
           if (url.searchParams.has('join')) {
             url.searchParams.delete('join')
-            history.replaceState(null, '', url) // a reload doesn't join again: it goes back to the lobby (resumeLobby)
+            history.replaceState(null, '', url)
           }
-          const joining = INVITE.test(invite) && currentSearch().phase === 'idle' // a search on: the Custom entry offers to cancel it first
+          const joining = INVITE.test(invite) && currentSearch().phase === 'idle'
           if (joining) openInvite(loadout, invite)
-          setScreen(joining || resumeLobby(loadout) ? 'map-select' : 'menu')
+          const inLobby = joining || resumeLobby(loadout)
+          if (inLobby) setMapTab('custom')
+          setScreen(inLobby ? 'map-select' : 'menu')
         }}
+      />
+    )
+  else if (screen === 'mode-select')
+    content = (
+      <ModeSelect
+        selectedMode={pick.mode}
+        onSelectMode={(mode) => {
+          setPick((last) => ({ ...last, mode }))
+          setMapTab('mode')
+          setScreen('map-select')
+        }}
+        onBack={() => setScreen('menu')}
       />
     )
   else if (screen === 'garage') content = <Garage loadout={loadout} onLoadout={changeLoadout} onBack={() => setScreen('menu')} />
@@ -97,10 +103,11 @@ function App() {
     content = (
       <MapSelect
         pick={pick}
+        initialTab={mapTab}
         loadout={loadout}
         onStart={(next) => {
           setPick(next)
-          if (next.online) return void findMatch(next.mode, next.map, loadout) // the search runs on; the seat comes when it's found
+          if (next.online) return void findMatch(next.mode, next.map, loadout)
           setRun((n) => n + 1)
           setScreen('game')
         }}
@@ -117,14 +124,29 @@ function App() {
         difficulty={pick.difficulty}
         link={seat}
         onExit={() => {
-          if (seat?.welcome.lobby && currentCustom().phase === 'seated') return leaveMatch() // the lobby's socket: back in the waiting room on the server's word
-          seat?.close() // the match has let it go already, unless it never ran
+          if (seat?.welcome.lobby && currentCustom().phase === 'seated') return leaveMatch()
+          seat?.close()
           setSeat(null)
           setScreen('garage')
         }}
       />
     )
-  else content = <MainMenu onPlay={() => setScreen('map-select')} onGarage={() => setScreen('garage')} />
+  else
+    content = (
+      <MainMenu
+        onPlay={() => setScreen('mode-select')}
+        onQuickPlay={() => void findMatch(pick.mode, pick.map, loadout)}
+        onCreateRoom={() => {
+          setMapTab('custom')
+          setScreen('map-select')
+        }}
+        onJoinRoom={() => {
+          setMapTab('custom')
+          setScreen('map-select')
+        }}
+        onGarage={() => setScreen('garage')}
+      />
+    )
 
   return (
     <>
